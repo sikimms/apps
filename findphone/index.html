@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="내폰 찾기">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>내폰 찾기 · 가족 무전기</title>
+<title>내폰 찾기</title>
 <style>
 :root{--bg:#f3f1ee;--card:#fff;--ink:#222;--muted:#6b6b6b;--rule:#e2ded8;--acc:#0f7b6c;--acc-soft:#e3f2ef;--red:#c62828;--on:#2e9d4f}
 @media (prefers-color-scheme: dark){:root{--bg:#141414;--card:#212121;--ink:#eee;--muted:#a3a3a3;--rule:#333;--acc:#2bb39f;--acc-soft:#183430;color-scheme:dark}}
@@ -76,7 +76,7 @@ ol{padding-left:20px;margin:8px 0}
 
 <!-- 처음 화면: 이름 + 가족 만들기/들어가기 -->
 <div id="onboard" class="wrap" hidden>
-  <h1>내폰 찾기 · 가족 무전기</h1>
+  <h1>내폰 찾기</h1>
   <p class="muted">가족끼리 서로의 폰을 울리고, 무전기처럼 바로 말할 수 있어요.</p>
   <div class="card">
     <h2>내 이름</h2>
@@ -492,7 +492,7 @@ function fillSettings(){
 }
 $('invite').onclick = async () => {
   const url = appUrl() + '?join=' + S.fam.code;
-  const text = '우리 가족 "내폰 찾기·무전기"에 들어와요. 초대 코드: ' + S.fam.code;
+  const text = '우리 가족 "내폰 찾기"에 들어와요. 초대 코드: ' + S.fam.code;
   if (navigator.share) { try { await navigator.share({ title: '내폰 찾기', text, url }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
   copy(text + '\n' + url);
 };
