@@ -68,6 +68,12 @@ details summary{cursor:pointer;font-weight:700}
 ol{padding-left:20px;margin:8px 0}
 .sw-upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:95;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 16px;border-radius:999px;background:#1f2622;color:#fff;font:600 14px "Noto Sans KR","Malgun Gothic",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px);white-space:nowrap}
 .sw-upd[hidden]{display:none!important}
+.install{background:var(--acc-soft);border-color:transparent}
+.install[hidden]{display:none}
+.install h2{margin-bottom:6px}
+.install ol{margin:6px 0 0;padding-left:20px}
+.install .btn{margin-top:12px}
+.share-ico{display:inline-block;width:18px;height:20px;vertical-align:-3px;margin:0 2px}
 .sw-upd button{border:0;border-radius:999px;padding:6px 12px;font:inherit;background:#fff;color:#1f2622}
 .sw-upd button+button{background:transparent;color:#ccc}
 </style>
@@ -77,6 +83,7 @@ ol{padding-left:20px;margin:8px 0}
 <!-- 처음 화면: 이름 + 가족 만들기/들어가기 -->
 <div id="onboard" class="wrap" hidden>
   <h1>내폰 찾기</h1>
+  <div class="card install" data-install hidden></div>
   <p class="muted">가족끼리 서로의 폰을 울리고, 무전기처럼 바로 말할 수 있어요.</p>
   <div class="card">
     <h2>내 이름</h2>
@@ -96,6 +103,7 @@ ol{padding-left:20px;margin:8px 0}
     <!-- 가족 -->
     <section id="pgFamily" class="page">
       <h1>우리 가족</h1>
+      <div class="card install" data-install hidden></div>
       <div class="card">
         <div id="members"></div>
         <p id="noMembers" class="muted" hidden>아직 혼자예요. 설정에서 초대 링크를 보내 가족을 불러오세요.</p>
@@ -137,7 +145,7 @@ ol{padding-left:20px;margin:8px 0}
         <details>
           <summary>앱이 닫혀 있어도 알림 받기</summary>
           <ol class="muted small">
-            <li>앱스토어·플레이스토어에서 <b>ntfy</b> 앱을 설치해요.</li>
+            <li>앱스토어·플레이스토어에서 <b>ntfy</b> 앱을 설치해요. (아이폰도 돼요)</li>
             <li>ntfy 앱에서 + 를 누르고 아래 이름으로 구독해요.</li>
             <li>가족이 울리기나 무전을 걸면 알림이 와요. 누르면 이 앱이 열려요.</li>
           </ol>
@@ -545,6 +553,7 @@ function startApp(){
   $('onboard').hidden = true; $('app').hidden = false;
   S.members = S.members || {};
   fillSettings(); $('wake').checked = !!S.wake;
+  if (typeof renderInstall === 'function') renderInstall();
   render();
   $('startOv').hidden = false;
   announce(); loadCached(); listenFamily(); startPeer();
@@ -578,6 +587,52 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => { if (document.visibilityState === 'visible') { connectAll(); render(); } }, 15000);
 
 const joinCode = new URLSearchParams(location.search).get('join');
+
+// ---------- 설치 안내 (아이폰·카톡 안 브라우저) ----------
+const UA = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const isKakao = /KAKAOTALK/i.test(UA);
+const inApp = isKakao || /NAVER\(|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(UA);
+const SHARE_SVG = '<svg class="share-ico" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13V1M5 5l4-4 4 4"/><path d="M5.5 8H3v11h12V8h-2.5"/></svg>';
+let bip = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; renderInstall(); });
+addEventListener('appinstalled', () => { bip = null; renderInstall(); });
+
+function renderInstall(){
+  const code = (S.fam && S.fam.code) || (joinCode ? joinCode.toUpperCase() : '');
+  const url = location.href;
+  let html = '';
+  if (isStandalone) html = '';
+  else if (inApp) {
+    html = '<h2>' + (isKakao ? '카카오톡' : '앱') + ' 안에서 열렸어요</h2>' +
+      '<p class="muted">여기서는 홈 화면에 추가할 수 없어요. ' + (isIOS ? '사파리' : '크롬') + '로 열어 주세요.</p>' +
+      (isKakao ? '<button class="btn" data-act="external">' + (isIOS ? '사파리' : '크롬') + '로 열기</button>'
+               : '<p class="muted small">오른쪽 위(또는 아래) 메뉴에서 "다른 브라우저로 열기"를 눌러요.</p>') +
+      '<button class="btn ghost" data-act="copyurl">주소 복사</button>';
+  } else if (isIOS) {
+    html = '<h2>아이폰은 홈 화면에 추가해서 써요</h2>' +
+      '<ol class="muted"><li>아래쪽 공유 버튼 ' + SHARE_SVG + ' 을 눌러요.</li>' +
+      '<li><b>홈 화면에 추가</b>를 눌러요. (안 보이면 목록을 아래로 내려요)</li>' +
+      '<li>홈 화면에 생긴 <b>내폰 찾기</b> 아이콘으로 열어요.</li></ol>' +
+      '<p class="muted small">사파리 창과 홈 화면 앱은 저장 공간이 따로예요. 홈 화면 앱에서 가족을 만들거나 들어가야 해요.</p>' +
+      (code ? '<p class="muted small">초대 코드 <b class="code" style="font-size:17px;letter-spacing:2px">' + esc(code) + '</b> 는 홈 화면 앱에서 다시 넣어 주세요.</p>' +
+              '<button class="btn ghost" data-act="copycode">초대 코드 복사</button>' : '');
+  } else {
+    html = '<h2>홈 화면에 앱으로 설치해요</h2>' +
+      (bip ? '<p class="muted">버튼 하나면 앱처럼 설치돼요.</p><button class="btn" data-act="install">앱 설치</button>'
+           : '<p class="muted">크롬 오른쪽 위 ⋮ 메뉴에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.</p>');
+  }
+  document.querySelectorAll('[data-install]').forEach(el => { el.innerHTML = html; el.hidden = !html; });
+  document.querySelectorAll('[data-install] [data-act]').forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === 'external') location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+    else if (a === 'copyurl') copy(url);
+    else if (a === 'copycode') copy(code);
+    else if (a === 'install' && bip) { bip.prompt(); bip.userChoice.finally(() => { bip = null; renderInstall(); }); }
+  });
+}
+
 if (S.me && S.fam && S.fam.code && (!joinCode || joinCode.toUpperCase() === S.fam.code)) {
   startApp();
 } else {
@@ -585,6 +640,7 @@ if (S.me && S.fam && S.fam.code && (!joinCode || joinCode.toUpperCase() === S.fa
   if (S.me && S.me.name) $('obName').value = S.me.name;
   if (joinCode) $('obCode').value = joinCode.toUpperCase();
 }
+renderInstall();
 })();
 </script>
 
