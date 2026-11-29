@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f7b6c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="내폰 찾기">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>내폰 찾기 · 가족 무전기</title>
+<style>
+:root{--bg:#f3f1ee;--card:#fff;--ink:#222;--muted:#6b6b6b;--rule:#e2ded8;--acc:#0f7b6c;--acc-soft:#e3f2ef;--red:#c62828;--on:#2e9d4f}
+@media (prefers-color-scheme: dark){:root{--bg:#141414;--card:#212121;--ink:#eee;--muted:#a3a3a3;--rule:#333;--acc:#2bb39f;--acc-soft:#183430;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.55;font-size:16px}
+button{font:inherit;cursor:pointer}
+input{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(96px + env(safe-area-inset-bottom,0px))}
+h1{font-size:24px;margin:4px 0 14px}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:16px;margin-bottom:12px}
+.muted{color:var(--muted);font-size:14px}
+.small{font-size:13px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:17px;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+.btn.gray{background:var(--rule);color:var(--ink)}
+.btn+.btn{margin-top:10px}
+.field{width:100%;padding:13px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--bg);font-size:17px;margin:6px 0 12px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.member{padding:12px 0;border-top:1px solid var(--rule)}
+.member:first-of-type{border-top:0}
+.dot{width:11px;height:11px;border-radius:50%;background:#b8b8b8;flex:none}
+.dot.on{background:var(--on);box-shadow:0 0 0 3px rgba(46,157,79,.18)}
+.mname{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ring-btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--red);color:#fff;flex:none}
+.ring-btn:disabled{opacity:.5}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:22px;letter-spacing:3px;font-weight:700}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--rule);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;color:var(--muted);font-size:13px;font-weight:600}
+.tabs button b{display:block;font-size:22px;line-height:1.2}
+.tabs button.sel{color:var(--acc)}
+.page[hidden]{display:none}
+.ptt-wrap{display:flex;flex-direction:column;align-items:center;padding:12px 0 4px}
+.ptt{width:min(64vw,250px);height:min(64vw,250px);border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:24px;font-weight:800;box-shadow:0 10px 30px rgba(15,123,108,.35);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .08s}
+.ptt.talking{background:var(--red);transform:scale(.96);box-shadow:0 0 0 14px rgba(198,40,40,.18)}
+.ptt:disabled{background:#9a9a9a;box-shadow:none}
+.ptt small{display:block;font-size:14px;font-weight:500;opacity:.9;margin-top:4px}
+.status{text-align:center;min-height:28px;margin-top:14px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.chip{padding:5px 12px;border-radius:999px;background:var(--acc-soft);font-size:14px}
+.overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.overlay[hidden]{display:none}
+#ringOv{background:var(--red);color:#fff}
+#ringOv h2{font-size:38px;margin:0}
+#ringOv p{font-size:20px;margin:10px 0 40px}
+#ringOv button{width:220px;height:220px;border-radius:50%;border:0;background:#fff;color:var(--red);font-size:36px;font-weight:800}
+#startOv{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+#startOv .card{max-width:340px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+.toast[hidden]{display:none}
+.switch{display:flex;align-items:center;gap:12px;padding:6px 0}
+.switch input{width:22px;height:22px;accent-color:var(--acc)}
+details summary{cursor:pointer;font-weight:700}
+ol{padding-left:20px;margin:8px 0}
+.sw-upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:95;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 16px;border-radius:999px;background:#1f2622;color:#fff;font:600 14px "Noto Sans KR","Malgun Gothic",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px);white-space:nowrap}
+.sw-upd[hidden]{display:none!important}
+.sw-upd button{border:0;border-radius:999px;padding:6px 12px;font:inherit;background:#fff;color:#1f2622}
+.sw-upd button+button{background:transparent;color:#ccc}
+</style>
+</head>
+<body>
+
+<!-- 처음 화면: 이름 + 가족 만들기/들어가기 -->
+<div id="onboard" class="wrap" hidden>
+  <h1>내폰 찾기 · 가족 무전기</h1>
+  <p class="muted">가족끼리 서로의 폰을 울리고, 무전기처럼 바로 말할 수 있어요.</p>
+  <div class="card">
+    <h2>내 이름</h2>
+    <input id="obName" class="field" maxlength="12" placeholder="예: 아빠, 명수" autocomplete="off">
+    <button id="obCreate" class="btn">우리 가족 새로 만들기</button>
+  </div>
+  <div class="card">
+    <h2>초대받았어요</h2>
+    <input id="obCode" class="field code" maxlength="8" placeholder="초대 코드 8자리" autocomplete="off" autocapitalize="characters">
+    <button id="obJoin" class="btn ghost">가족에 들어가기</button>
+  </div>
+</div>
+
+<!-- 앱 본체 -->
+<div id="app" hidden>
+  <div class="wrap">
+    <!-- 가족 -->
+    <section id="pgFamily" class="page">
+      <h1>우리 가족</h1>
+      <div class="card">
+        <div id="members"></div>
+        <p id="noMembers" class="muted" hidden>아직 혼자예요. 설정에서 초대 링크를 보내 가족을 불러오세요.</p>
+      </div>
+      <p class="muted small">초록 불은 지금 앱을 열어 둔 가족이에요. 꺼진 가족에게도 울리기를 보내면, 알림을 켜 둔 경우 알림이 가요.</p>
+    </section>
+
+    <!-- 무전기 -->
+    <section id="pgTalk" class="page" hidden>
+      <h1>가족 무전기</h1>
+      <div class="ptt-wrap">
+        <button id="ptt" class="ptt" type="button">누르고 말하기<small>떼면 끝나요</small></button>
+        <div id="talkStatus" class="status"></div>
+        <div id="talkWho" class="chips"></div>
+      </div>
+      <p class="muted small" style="text-align:center">앱을 열어 둔 가족에게 바로 들려요. 한 번에 한 사람만 말할 수 있어요.</p>
+    </section>
+
+    <!-- 설정 -->
+    <section id="pgSet" class="page" hidden>
+      <h1>설정</h1>
+      <div class="card">
+        <h2>가족 초대</h2>
+        <p class="muted">초대 코드</p>
+        <div id="famCode" class="code"></div>
+        <button id="invite" class="btn" style="margin-top:12px">초대 링크 보내기</button>
+      </div>
+      <div class="card">
+        <h2>내 이름</h2>
+        <input id="setName" class="field" maxlength="12">
+        <button id="saveName" class="btn gray">이름 바꾸기</button>
+      </div>
+      <div class="card">
+        <h2>대기 모드</h2>
+        <label class="switch"><input type="checkbox" id="wake"><span>앱을 켜 둔 동안 화면이 꺼지지 않게</span></label>
+        <p class="muted small">충전기에 꽂아 두고 켜 두면 언제든 울리기와 무전을 받아요.</p>
+      </div>
+      <div class="card">
+        <details>
+          <summary>앱이 닫혀 있어도 알림 받기</summary>
+          <ol class="muted small">
+            <li>앱스토어·플레이스토어에서 <b>ntfy</b> 앱을 설치해요.</li>
+            <li>ntfy 앱에서 + 를 누르고 아래 이름으로 구독해요.</li>
+            <li>가족이 울리기나 무전을 걸면 알림이 와요. 누르면 이 앱이 열려요.</li>
+          </ol>
+          <div id="pushTopic" class="code" style="font-size:16px;letter-spacing:0;word-break:break-all"></div>
+          <button id="copyPush" class="btn gray" style="margin-top:10px">구독 이름 복사</button>
+          <p class="muted small">알림 소리는 폰 설정을 따라요. 무음이면 진동만 와요.</p>
+        </details>
+      </div>
+      <div class="card">
+        <details>
+          <summary>안드로이드: 무음이어도 크게 울리기</summary>
+          <p class="muted small">안드로이드 보조 앱 '내폰 찾기'의 원격 울림 채널과 PIN을 넣으면, 가족이 울리기를 누를 때 진동·무음이어도 최대 볼륨으로 울려요.</p>
+          <input id="hTopic" class="field" placeholder="채널 (nfp-로 시작)" autocomplete="off" autocapitalize="off">
+          <input id="hPin" class="field" placeholder="PIN 4자리" inputmode="numeric" maxlength="4">
+          <button id="saveHelper" class="btn gray">저장</button>
+        </details>
+      </div>
+      <div class="card">
+        <details>
+          <summary>알아 두세요</summary>
+          <ul class="muted small">
+            <li>웹앱은 앱이 화면에 열려 있을 때만 바로 받을 수 있어요. 폰이 잠기면 알림(ntfy)으로 받아요.</li>
+            <li>무전 음성은 가족 폰끼리 바로 오가고 저장되지 않아요.</li>
+            <li>아이폰을 잃어버렸을 땐 애플 '나의 찾기'도 함께 써 주세요.</li>
+          </ul>
+        </details>
+      </div>
+      <button id="leave" class="btn gray" style="margin-top:8px">이 가족에서 나가기</button>
+      <p class="muted small" style="text-align:center;margin-top:14px"><a href="../" style="color:inherit">앱 모음으로</a></p>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button data-pg="pgFamily" class="sel"><b>👨‍👩‍👧</b>가족</button>
+    <button data-pg="pgTalk"><b>📻</b>무전기</button>
+    <button data-pg="pgSet"><b>⚙️</b>설정</button>
+  </nav>
+</div>
+
+<!-- 소리 켜기 (브라우저 규칙상 한 번 눌러야 소리를 낼 수 있음) -->
+<div id="startOv" class="overlay" hidden>
+  <div class="card">
+    <h2>준비됐어요</h2>
+    <p class="muted">아래 버튼을 한 번 눌러야 가족이 울리거나 무전할 때 소리가 나요.</p>
+    <button id="startBtn" class="btn">시작하기</button>
+  </div>
+</div>
+
+<!-- 울림 화면 -->
+<div id="ringOv" class="overlay" hidden>
+  <h2>여기 있어요!</h2>
+  <p id="ringWho"></p>
+  <button id="foundBtn" type="button">찾았다</button>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="swUpd" class="sw-upd" hidden role="status"><span id="swMsg">새 버전이 나왔어요</span><button id="swNow" type="button">지금 바꾸기</button><button id="swLater" type="button">나중에</button></div>
+
+<script>
+(function(){
+'use strict';
+const NTFY = 'https://ntfy.sh/';
+const PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const KEY = 'findphone-v1';
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const RING_MS = 60000;
+
+const $ = id => document.getElementById(id);
+const rand = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return Array.from(a, x => ALPHA[x % ALPHA.length]).join(''); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- 저장 ----------
+let S = load();
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+function myProfile(){ return { id: S.me.id, name: S.me.name, helper: S.helper || null }; }
+function famTopic(){ return 'nfpfam-' + S.fam.code.toLowerCase(); }
+function pushTopic(id){ return 'nfpme-' + id.toLowerCase(); }
+function pid(id){ return 'nfp-' + S.fam.code.toLowerCase() + '-' + id.toLowerCase(); }
+function appUrl(){ return location.origin + location.pathname; }
+
+function upsert(m){
+  if (!m || !m.id || m.id === S.me.id) return false;
+  const old = S.members[m.id];
+  const name = String(m.name || '가족').slice(0, 12);
+  if (old && old.name === name && JSON.stringify(old.helper) === JSON.stringify(m.helper || null)) return false;
+  S.members[m.id] = { id: m.id, name, helper: m.helper || null };
+  save(); return true;
+}
+
+// ---------- 알림 (ntfy) ----------
+function ntfy(topic, message, extra){
+  const body = Object.assign({ topic, message }, extra || {});
+  return fetch(NTFY, { method: 'POST', body: JSON.stringify(body) }).catch(() => {});
+}
+function announce(){ ntfy(famTopic(), JSON.stringify({ t: 'join', m: myProfile() })); }
+
+async function loadCached(){
+  try {
+    const r = await fetch(NTFY + famTopic() + '/json?poll=1&since=all');
+    const text = await r.text();
+    let changed = false;
+    text.split('\n').forEach(line => { if (line.trim()) changed = handleFamilyEvent(line) || changed; });
+    if (changed) render();
+  } catch(e){}
+}
+let es = null;
+function listenFamily(){
+  if (es) es.close();
+  try {
+    es = new EventSource(NTFY + famTopic() + '/sse');
+    es.onmessage = ev => { if (handleFamilyEvent(ev.data)) { render(); connectAll(); } };
+  } catch(e){}
+}
+function handleFamilyEvent(line){
+  let ev; try { ev = JSON.parse(line); } catch(e){ return false; }
+  if (ev.event !== 'message') return false;
+  let d; try { d = JSON.parse(ev.message); } catch(e){ return false; }
+  if (d.t === 'join') return upsert(d.m);
+  if (d.t === 'leave' && d.id && S.members[d.id]) { delete S.members[d.id]; save(); return true; }
+  return false;
+}
+
+// ---------- 실시간 연결 (PeerJS) ----------
+let peer = null, conns = {}, peerReady = false;
+function loadPeer(){
+  return new Promise((res, rej) => {
+    if (window.Peer) return res();
+    const s = document.createElement('script'); s.src = PEERJS;
+    s.onload = () => res(); s.onerror = () => rej(new Error('load'));
+    document.head.appendChild(s);
+  });
+}
+async function startPeer(){
+  try { await loadPeer(); } catch(e){ toast('인터넷 연결을 확인해 주세요'); return; }
+  if (peer && !peer.destroyed) return;
+  peer = new Peer(pid(S.me.id), { debug: 0 });
+  peer.on('open', () => { peerReady = true; connectAll(); });
+  peer.on('connection', c => setupConn(c, c.metadata && c.metadata.from));
+  peer.on('call', onCall);
+  peer.on('disconnected', () => { peerReady = false; setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') toast('다른 창에서 이 앱이 열려 있어요');
+    else if (e.type === 'network' || e.type === 'server-error') peerReady = false;
+  });
+}
+function isOn(id){ const c = conns[id]; return !!(c && c.open); }
+function onlineIds(){ return Object.keys(S.members).filter(isOn); }
+function connectAll(){
+  if (!peer || !peerReady) return;
+  Object.keys(S.members).forEach(id => {
+    if (isOn(id) || (conns[id] && conns[id]._pending)) return;
+    const c = peer.connect(pid(id), { reliable: true, metadata: { from: S.me.id } });
+    c._pending = true; conns[id] = c;
+    setupConn(c, id);
+    setTimeout(() => { if (conns[id] === c && !c.open) { delete conns[id]; try { c.close(); } catch(e){} } }, 12000);
+  });
+}
+function setupConn(c, id){
+  c._mid = id || null;
+  c.on('open', () => {
+    c._pending = false;
+    if (c._mid) conns[c._mid] = c;
+    c.send({ t: 'hello', m: myProfile(), members: Object.values(S.members) });
+    render();
+  });
+  c.on('data', d => onData(c, d));
+  const gone = () => { if (c._mid && conns[c._mid] === c) delete conns[c._mid]; if (floor === c._mid) setFloor(null); render(); };
+  c.on('close', gone); c.on('error', gone);
+}
+function broadcast(msg){ onlineIds().forEach(id => { try { conns[id].send(msg); } catch(e){} }); }
+
+function onData(c, d){
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello' && d.m && d.m.id) {
+    c._mid = d.m.id; conns[d.m.id] = c;
+    let changed = upsert(d.m);
+    (d.members || []).forEach(m => { changed = upsert(m) || changed; });
+    render(); if (changed) connectAll();
+  } else if (d.t === 'ring') {
+    showRing(d.name);
+  } else if (d.t === 'found') {
+    toast((d.name || '가족') + '님이 폰을 찾았어요');
+    pendingRing.delete(d.from);
+    render();
+  } else if (d.t === 'talk') {
+    setFloor(d.on ? d.from : (floor === d.from ? null : floor));
+  } else if (d.t === 'leave') {
+    delete S.members[d.from]; save(); render();
+  }
+}
+
+// ---------- 화면: 가족 목록 ----------
+const pendingRing = new Set();
+function render(){
+  if (!S.me || !S.fam) return;
+  const list = Object.values(S.members).sort((a, b) => (isOn(b.id) - isOn(a.id)) || a.name.localeCompare(b.name, 'ko'));
+  $('noMembers').hidden = list.length > 0;
+  $('members').innerHTML = list.map(m => {
+    const on = isOn(m.id), ringing = pendingRing.has(m.id);
+    return '<div class="member row"><span class="dot' + (on ? ' on' : '') + '"></span>' +
+      '<div class="grow"><div class="mname">' + esc(m.name) + '</div>' +
+      '<div class="muted small">' + (on ? '지금 연결됨' : '앱 꺼짐 · 알림으로 보내요') + (m.helper ? ' · 크게 울림 켜짐' : '') + '</div></div>' +
+      '<button class="ring-btn" data-ring="' + esc(m.id) + '"' + (ringing ? ' disabled' : '') + '>' + (ringing ? '울리는 중' : '울리기') + '</button></div>';
+  }).join('');
+  renderTalk();
+}
+$('members').addEventListener('click', e => {
+  const b = e.target.closest('[data-ring]'); if (!b) return;
+  ringMember(b.getAttribute('data-ring'));
+});
+
+function ringMember(id){
+  const m = S.members[id]; if (!m) return;
+  const msg = { t: 'ring', from: S.me.id, name: S.me.name };
+  if (isOn(id)) { try { conns[id].send(msg); } catch(e){} }
+  // 앱이 꺼져 있어도: ntfy 알림 + 안드로이드 보조 앱
+  ntfy(pushTopic(id), S.me.name + '님이 폰을 찾고 있어요', { title: '내폰 찾기', priority: 5, tags: ['loudspeaker'], click: appUrl() });
+  if (m.helper && m.helper.topic && m.helper.pin) ntfy(m.helper.topic, 'ring:' + m.helper.pin);
+  pendingRing.add(id); render();
+  toast(m.name + '님 폰을 울렸어요');
+  setTimeout(() => { pendingRing.delete(id); render(); }, RING_MS);
+}
+
+// ---------- 울림 받기 ----------
+let actx = null, alarmTimer = null, alarmOsc = null, alarmGain = null, ringStop = null;
+function audioUnlock(){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+function startAlarm(){
+  if (!actx) return;
+  stopAlarm();
+  alarmGain = actx.createGain(); alarmGain.gain.value = 0.9; alarmGain.connect(actx.destination);
+  alarmOsc = actx.createOscillator(); alarmOsc.type = 'square'; alarmOsc.frequency.value = 880;
+  alarmOsc.connect(alarmGain); alarmOsc.start();
+  let hi = true;
+  alarmTimer = setInterval(() => { hi = !hi; if (alarmOsc) alarmOsc.frequency.setValueAtTime(hi ? 880 : 660, actx.currentTime); }, 300);
+}
+function stopAlarm(){
+  clearInterval(alarmTimer); alarmTimer = null;
+  if (alarmOsc) { try { alarmOsc.stop(); } catch(e){} alarmOsc.disconnect(); alarmOsc = null; }
+  if (alarmGain) { alarmGain.disconnect(); alarmGain = null; }
+}
+function showRing(name){
+  $('ringWho').textContent = (name || '가족') + '님이 찾고 있어요';
+  $('ringOv').hidden = false;
+  audioUnlock(); startAlarm();
+  if (navigator.vibrate) navigator.vibrate([800, 400, 800, 400, 800, 400, 800, 400, 800, 400, 800, 400, 800]);
+  clearTimeout(ringStop); ringStop = setTimeout(stopRing, RING_MS);
+}
+function stopRing(){
+  clearTimeout(ringStop);
+  stopAlarm(); if (navigator.vibrate) navigator.vibrate(0);
+  $('ringOv').hidden = true;
+}
+$('foundBtn').onclick = () => { stopRing(); broadcast({ t: 'found', from: S.me.id, name: S.me.name }); };
+
+// ---------- 무전기 ----------
+let mic = null, outCalls = [], talking = false, floor = null;
+const inCalls = new Map(); // call -> {el, src}
+function setFloor(id){ floor = id; renderTalk(); }
+function renderTalk(){
+  if (!S.me) return;
+  const btn = $('ptt'), st = $('talkStatus');
+  const others = onlineIds();
+  const busy = floor && floor !== S.me.id;
+  btn.disabled = !!busy || (!talking && others.length === 0);
+  btn.classList.toggle('talking', talking);
+  btn.innerHTML = talking ? '말하는 중<small>떼면 끝나요</small>' : (busy ? '듣는 중<small>잠시 기다려요</small>' : '누르고 말하기<small>떼면 끝나요</small>');
+  if (busy) st.textContent = (S.members[floor] ? S.members[floor].name : '가족') + '님이 말하고 있어요';
+  else if (talking) st.textContent = others.length + '명에게 들리고 있어요';
+  else st.textContent = others.length ? '' : '지금 앱을 연 가족이 없어요';
+  $('talkWho').innerHTML = others.map(id => '<span class="chip">' + esc(S.members[id].name) + '</span>').join('');
+}
+function beep(freq, ms){
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; g.gain.value = 0.25; o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + ms / 1000);
+}
+async function startTalk(){
+  if (talking || (floor && floor !== S.me.id)) return;
+  const targets = onlineIds(); if (!targets.length) return;
+  talking = true; renderTalk();
+  try {
+    if (!mic) mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch(e){ talking = false; renderTalk(); toast('마이크를 허용해 주세요'); return; }
+  if (!talking) return; // 권한 묻는 사이에 손을 뗀 경우
+  mic.getTracks().forEach(t => t.enabled = true);
+  setFloor(S.me.id);
+  broadcast({ t: 'talk', on: true, from: S.me.id });
+  outCalls = targets.map(id => peer.call(pid(id), mic, { metadata: { from: S.me.id } }));
+  beep(1200, 90);
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+function stopTalk(){
+  if (!talking) return;
+  talking = false;
+  outCalls.forEach(c => { try { c.close(); } catch(e){} }); outCalls = [];
+  if (mic) mic.getTracks().forEach(t => t.enabled = false);
+  broadcast({ t: 'talk', on: false, from: S.me.id });
+  if (floor === S.me.id) setFloor(null);
+  beep(700, 90);
+}
+function releaseMic(){ if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; } }
+
+function onCall(call){
+  call.answer();
+  call.on('stream', stream => {
+    if (inCalls.has(call)) return;
+    // 크롬은 원격 음성을 audio 요소에도 붙여야 WebAudio로 소리가 남
+    const el = document.createElement('audio');
+    el.muted = true; el.autoplay = true; el.setAttribute('playsinline', '');
+    el.srcObject = stream; document.body.appendChild(el);
+    el.play().catch(() => {});
+    let src = null;
+    if (actx) { try { src = actx.createMediaStreamSource(stream); src.connect(actx.destination); } catch(e){ src = null; } }
+    if (!src) { el.muted = false; el.play().catch(() => {}); }
+    inCalls.set(call, { el, src });
+    beep(1000, 70);
+  });
+  const end = () => {
+    const x = inCalls.get(call); if (!x) return;
+    if (x.src) x.src.disconnect(); x.el.srcObject = null; x.el.remove(); inCalls.delete(call);
+  };
+  call.on('close', end); call.on('error', end);
+}
+
+const ptt = $('ptt');
+ptt.addEventListener('pointerdown', e => { e.preventDefault(); try { ptt.setPointerCapture(e.pointerId); } catch(x){} audioUnlock(); startTalk(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => ptt.addEventListener(t, stopTalk));
+ptt.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- 탭 ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('sel', x === b));
+  document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== b.dataset.pg);
+  if (b.dataset.pg !== 'pgTalk') { stopTalk(); releaseMic(); }
+  window.scrollTo(0, 0);
+});
+
+// ---------- 설정 ----------
+function fillSettings(){
+  $('famCode').textContent = S.fam.code;
+  $('setName').value = S.me.name;
+  $('pushTopic').textContent = pushTopic(S.me.id);
+  $('hTopic').value = S.helper ? S.helper.topic : '';
+  $('hPin').value = S.helper ? S.helper.pin : '';
+}
+$('invite').onclick = async () => {
+  const url = appUrl() + '?join=' + S.fam.code;
+  const text = '우리 가족 "내폰 찾기·무전기"에 들어와요. 초대 코드: ' + S.fam.code;
+  if (navigator.share) { try { await navigator.share({ title: '내폰 찾기', text, url }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+  copy(text + '\n' + url);
+};
+$('saveName').onclick = () => {
+  const n = $('setName').value.trim(); if (!n) return;
+  S.me.name = n.slice(0, 12); save(); announce(); broadcast({ t: 'hello', m: myProfile(), members: Object.values(S.members) });
+  toast('이름을 바꿨어요');
+};
+$('copyPush').onclick = () => copy(pushTopic(S.me.id));
+$('saveHelper').onclick = () => {
+  const topic = $('hTopic').value.trim(), pin = $('hPin').value.trim();
+  if (!topic && !pin) { S.helper = null; }
+  else if (!/^nfp-[a-z0-9]+$/.test(topic) || !/^\d{4}$/.test(pin)) { toast('채널과 PIN 4자리를 확인해 주세요'); return; }
+  else S.helper = { topic, pin };
+  save(); announce(); broadcast({ t: 'hello', m: myProfile(), members: Object.values(S.members) });
+  toast(S.helper ? '저장했어요' : '지웠어요');
+};
+$('leave').onclick = () => {
+  if (!confirm('이 가족에서 나갈까요? 다시 들어오려면 초대 코드가 필요해요.')) return;
+  broadcast({ t: 'leave', from: S.me.id });
+  ntfy(famTopic(), JSON.stringify({ t: 'leave', id: S.me.id }));
+  if (peer) peer.destroy(); if (es) es.close();
+  S = { me: { id: S.me.id, name: S.me.name } }; save();
+  location.href = appUrl();
+};
+
+let wakeLock = null;
+async function applyWake(){
+  const want = !!S.wake && document.visibilityState === 'visible';
+  try {
+    if (want && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch(e){}
+}
+$('wake').onchange = e => {
+  if (e.target.checked && !navigator.wakeLock) { e.target.checked = false; toast('이 브라우저는 지원하지 않아요'); return; }
+  S.wake = e.target.checked; save(); applyWake();
+};
+
+// ---------- 공통 ----------
+let toastT = null;
+function toast(t){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
+function copy(t){
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('복사했어요'), () => prompt('복사해 주세요', t));
+  else prompt('복사해 주세요', t);
+}
+
+// ---------- 시작 ----------
+function startApp(){
+  $('onboard').hidden = true; $('app').hidden = false;
+  S.members = S.members || {};
+  fillSettings(); $('wake').checked = !!S.wake;
+  render();
+  $('startOv').hidden = false;
+  announce(); loadCached(); listenFamily(); startPeer();
+}
+$('startBtn').onclick = () => { audioUnlock(); $('startOv').hidden = true; applyWake(); };
+
+$('obCreate').onclick = () => {
+  const n = $('obName').value.trim(); if (!n) { toast('이름을 적어 주세요'); $('obName').focus(); return; }
+  S.me = S.me || { id: rand(10) }; S.me.name = n.slice(0, 12);
+  S.fam = { code: rand(8) }; S.members = {}; save(); startApp();
+};
+$('obJoin').onclick = () => {
+  const n = $('obName').value.trim(); if (!n) { toast('이름을 먼저 적어 주세요'); $('obName').focus(); return; }
+  const code = $('obCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 8) { toast('초대 코드 8자리를 확인해 주세요'); return; }
+  S.me = S.me || { id: rand(10) }; S.me.name = n.slice(0, 12);
+  S.fam = { code }; S.members = {}; save();
+  history.replaceState(null, '', appUrl());
+  startApp();
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+    if (peer && peer.destroyed) { peer = null; startPeer(); }
+    connectAll(); applyWake();
+    // 아이폰은 앱을 다시 열면 소리가 잠길 수 있어 한 번 더 눌러야 함
+    if (S.me && S.fam && (!actx || actx.state !== 'running')) $('startOv').hidden = false;
+  } else { stopTalk(); }
+});
+setInterval(() => { if (document.visibilityState === 'visible') { connectAll(); render(); } }, 15000);
+
+const joinCode = new URLSearchParams(location.search).get('join');
+if (S.me && S.fam && S.fam.code && (!joinCode || joinCode.toUpperCase() === S.fam.code)) {
+  startApp();
+} else {
+  $('onboard').hidden = false;
+  if (S.me && S.me.name) $('obName').value = S.me.name;
+  if (joinCode) $('obCode').value = joinCode.toUpperCase();
+}
+})();
+</script>
+
+<script>(function(){if(!('serviceWorker' in navigator))return;
+let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(reloading)return;reloading=true;location.reload();});
+function show(w){var b=document.getElementById('swUpd');b.hidden=false;
+  document.getElementById('swNow').onclick=function(){document.getElementById('swMsg').textContent='바꾸는 중…';w.postMessage('SKIP');};
+  document.getElementById('swLater').onclick=function(){b.hidden=true;};}
+addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(reg){
+  if(reg.waiting&&navigator.serviceWorker.controller)show(reg.waiting);
+  reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)show(w);});});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')reg.update().catch(function(){});});
+}).catch(function(){});});})();</script>
+</body></html>

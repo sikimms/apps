@@ -1,0 +1,17 @@
+{
+  "name": "내폰 찾기 · 가족 무전기",
+  "short_name": "내폰 찾기",
+  "description": "가족끼리 서로의 폰을 울리고, 무전기처럼 바로 말해요",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f1ee",
+  "theme_color": "#0f7b6c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
