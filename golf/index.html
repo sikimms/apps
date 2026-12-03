@@ -370,7 +370,7 @@ const R=()=>PREV||S.rounds.find(r=>r.id===S.active);
 function openGuide(cid){const c=S.courses.find(x=>x.id===cid);if(!c)return;PREV={id:'pv',pv:true,cid,cname:c.name,date:'',cur:0,holes:c.holes.map(()=>({s:null,p:null,fw:null,pen:0}))};fitDone=-1;aim=null;manPos=null;show('play',true)}
 const courseOf=r=>r&&S.courses.find(c=>c.id===r.cid);
 function curHole(){const r=R(),c=courseOf(r);if(!r||!c)return null;return c.holes[r.cur]}
-function playable(c){return c.holes.some(h=>h.tee&&h.green)}
+function playable(c){return c.holes.length>0}
 function renderPlay(){
   const r=R(),c=courseOf(r);
   if(!r||!c){S.active=null;PREV=null;$('playMain').style.display='none';const e=$('playEmpty');e.style.display='block';
@@ -378,7 +378,7 @@ function renderPlay(){
     e.innerHTML=`<div class="empty"><b>⛳</b><div style="font-size:18px;color:var(--ink);font-weight:700;margin-bottom:6px">라운드를 시작해 보세요</div>
     ${ok.length?'코스를 고르면 홀마다 남은 거리·클럽 추천·공략 경로를 보여 줘요.':'먼저 <b style="display:inline;font-size:inherit;color:var(--acc)">코스</b> 탭에서 위성지도 위에 티·그린·해저드를 찍어 코스를 만들어 주세요.'}</div>
     ${ok.length?`<button class="pri" style="width:100%;padding:14px;font-size:17px" id="bStart">라운드 시작</button><button style="width:100%;padding:12px;margin-top:8px" id="bGuide">📖 공략집 먼저 보기</button>`:`<button class="pri" style="width:100%;padding:14px;font-size:17px" id="bGoCourse">코스 만들러 가기</button>`}
-    <div class="card small muted" style="margin-top:16px;line-height:1.7"><b style="color:var(--ink)">사용 순서</b><br>① 코스 탭: <b>골프장 찾기</b>로 자동 생성 (데이터가 없으면 위성지도에 직접 그리기) → 지도 미리 저장 → 📖 공략집으로 홀별 공략 확인<br>② 클럽 탭: 내 클럽별 비거리 입력 (라운드 중 샷을 재면 평균이 자동 반영)<br>③ 라운드: GPS로 그린 앞·중앙·뒤 거리, 추천 클럽, 공략 경로, 스코어 기록<br>④ 통계 탭: 평균 타수·페어웨이 안착률·GIR·퍼트 수</div>`;
+    <div class="card small muted" style="margin-top:16px;line-height:1.7"><b style="color:var(--ink)">사용 순서</b><br>① 코스 탭: <b>골프장 찾기</b>로 내 코스에 추가 (홀 데이터가 없는 곳은 라운드 중 티에서 그린을 톡 눌러 등록) → 지도 미리 저장 → 📖 공략집으로 홀별 공략 확인<br>② 클럽 탭: 내 클럽별 비거리 입력 (라운드 중 샷을 재면 평균이 자동 반영)<br>③ 라운드: GPS로 그린 앞·중앙·뒤 거리, 추천 클럽, 공략 경로, 스코어 기록<br>④ 통계 탭: 평균 타수·페어웨이 안착률·GIR·퍼트 수</div>`;
     if($('bStart'))$('bStart').onclick=startRoundDlg;if($('bGuide'))$('bGuide').onclick=()=>{if(ok.length===1)openGuide(ok[0].id);else openModal('<h2>어느 코스 공략집?</h2>'+ok.map(c=>`<button style="width:100%;margin-bottom:6px" data-g="${c.id}">${esc(c.name)}</button>`).join(''),m=>m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{closeModal();openGuide(b.dataset.g)}))};if($('bGoCourse'))$('bGoCourse').onclick=()=>show('course');return}
   $('playEmpty').style.display='none';$('playMain').style.display='flex';
   startGps();
@@ -393,8 +393,9 @@ function drawPlayHole(){
   $('holeTitle').innerHTML=`<b>${r.cur+1}번 홀 · 파${h.par}</b>${len?' · '+fd(len)+U():''}${h.hcp?' · HCP '+esc(h.hcp):''}<div>${r.pv?'📖 공략집 · '+esc(c.name)+'<span style="display:none">':''}${esc(c.name)} · ${played.length?'현재 '+tot+'타 ('+(tot-par>0?'+':'')+(tot-par)+') · '+played.length+'홀':'스코어 없음'}${r.pv?'</span>':''}</div>`;
   $('bMenu').innerHTML=r.pv?'⋯ 공략집':'⋯ 라운드';
   holeL.clearLayers();drawHoleBase(holeL,h,{noTgt:false});
+  if(!h.green)cands(h).forEach(g=>{holeL.addLayer(L.circle([g[0],g[1]],{radius:g[2],color:'#fff',weight:2,dashArray:'4 4',fillColor:'#7CFC9A',fillOpacity:.18,interactive:false}));holeL.addLayer(L.marker([g[0],g[1]],{icon:labI('그린?'),interactive:false}))});
   $('bPlan').innerHTML=S.plan?'🗺 공략 켬':'🗺 공략 끔';
-  if(fitDone!==r.cur){fitDone=r.cur;const b=holeBounds(h);if(!b)pmap.setView([36.5,127.8],7);else{pmap.fitBounds(b,{padding:[40,40],maxZoom:18});setTimeout(()=>{pmap.invalidateSize();pmap.fitBounds(b,{padding:[30,30],maxZoom:18})},60)}}
+  if(fitDone!==r.cur){fitDone=r.cur;const b=h.green&&h.tee?holeBounds(h):null;if(!b)regView();else{pmap.fitBounds(b,{padding:[40,40],maxZoom:18});setTimeout(()=>{pmap.invalidateSize();pmap.fitBounds(b,{padding:[30,30],maxZoom:18})},60)}}
   renderScore();updateLive();
 }
 function drawPlan(layer,P){
@@ -405,19 +406,53 @@ function drawPlan(layer,P){
     layer.addLayer(L.marker(mid(s.from,s.to),{icon:labI(fd(s.d)+' '+s.club.id,true),interactive:false}));
   });
 }
+const gpsOK=()=>S.posMode==='gps'&&gps.pos&&(gps.acc||99)<=35;
+function cands(h){const c=courseOf(R());if(!c||!c.gc)return[];const used=c.holes.filter(x=>x!==h&&x.green).map(x=>x.green);return c.gc.filter(g=>!used.some(u=>dist(u,g)<20))}
+function regView(){const r=R(),c=courseOf(r),h=curHole();const prev=c.holes[(r.cur-1+c.holes.length)%c.holes.length];
+  if(h.tee){pmap.setView(h.tee,16);return}
+  if(gps.pos&&c.at&&dist(gps.pos,c.at)<4000){pmap.setView(gps.pos,16);return}
+  if(prev&&prev.green){pmap.setView(prev.green,17);return}
+  pmap.setView(c.at||[36.5,127.8],c.at?16:7)}
+function setGreen(h,p){const g=cands(h).map(g=>({g,d:dist(g,p)})).filter(o=>o.d<=Math.max(18,o.g[2]+10)).sort((a,b)=>a.d-b.d)[0];
+  h.green=g?[g.g[0],g.g[1]]:p;h.gr=g?g.g[2]:null;h.front=null;h.back=null;
+  if(!h.tee&&gpsOK()&&dist(gps.pos,h.green)>=40&&dist(gps.pos,h.green)<=700){h.tee=gps.pos.slice();toast('티는 지금 GPS 위치로 저장했어요')}
+  finishReg(h)}
+function finishReg(h){save();if(!(h.tee&&h.green)){updateLive();return}
+  const L=dist(h.tee,h.green),b=bearing(h.tee,h.green),c=courseOf(R());h.par=L<=235?3:L<=445?4:5;h.targets=[];h.tgAuto=false;h.fld=true;
+  if(h.gr){h.front=dest(h.green,(b+180)%360,h.gr);h.back=dest(h.green,b,h.gr)}
+  h.hz=(c.zAll||[]).filter(z=>{const d=z.poly?Math.min(...z.poly.map(v=>segD(v,h.tee,h.green))):segD(z.p,h.tee,h.green)-z.r;return d<45}).map(z=>JSON.parse(JSON.stringify(z)));
+  save();toast((R().cur+1)+'번 홀 등록: 파'+h.par+' · '+fd(L)+U()+' (파는 아래에서 바꿀 수 있어요)',3500);fitDone=-1;drawPlayHole()}
+function compassGreen(){const h=curHole(),o=h.tee||(gps.pos);if(!o){toast('먼저 GPS를 켜거나 티를 정해 주세요');return}
+  const pick=hd=>{const c0=cands(h).map(g=>{const d=dist(o,g),a=Math.abs(((bearing(o,g)-hd)+540)%360-180);return{g,d,a}}).filter(x=>x.d>=60&&x.d<=620&&x.a<=30),mA=Math.min(...c0.map(x=>x.a)),c=c0.filter(x=>x.a<=mA+12).sort((x,y)=>x.d-y.d)[0];
+    if(!c){toast('그 방향에 그린 후보가 없어요. 지도에서 그린을 톡 눌러 주세요',3500);return}setGreen(h,[c.g[0],c.g[1]])};
+  const listen=()=>{let done=false;const f=e=>{let hd=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null);if(hd==null||done)return;done=true;removeEventListener('deviceorientationabsolute',f);removeEventListener('deviceorientation',f);pick(hd)};
+    addEventListener('deviceorientationabsolute',f);addEventListener('deviceorientation',f);setTimeout(()=>{if(!done){done=true;removeEventListener('deviceorientationabsolute',f);removeEventListener('deviceorientation',f);toast('나침반을 읽지 못했어요. 지도에서 그린을 톡 눌러 주세요',3500)}},2500)};
+  toast('폰 위쪽을 그린(깃대) 쪽으로 향하세요…');
+  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(listen,listen);else listen()}
 function myPos(h){
   if(S.posMode==='gps'&&gps.pos){const g=greenPts(h);if(!g||dist(gps.pos,g.c)<3000)return{p:gps.pos,src:'gps'};return{p:h.tee,src:'far'}}
   if(manPos)return{p:manPos,src:'man'};
   return{p:h.tee,src:'tee'};
 }
-function onPlayTap(e){const p=[e.latlng.lat,e.latlng.lng];if(S.posMode==='man'){manPos=p;updateLive();return}
+function onPlayTap(e){const p=[e.latlng.lat,e.latlng.lng];const h0=curHole();
+  if(h0&&!h0.green){setGreen(h0,p);return}
+  if(h0&&!h0.tee&&!gpsOK()){h0.tee=p;finishReg(h0);return}if(S.posMode==='man'){manPos=p;updateLive();return}
   if(aim&&dist(aim,p)<12)aim=null;else aim=p;updateLive()}
+function regPanel(h,g,me){const ban=$('playBanner'),nc=cands(h).length,ok=gpsOK();
+  if(gps.pos)liveL.addLayer(L.marker(gps.pos,{icon:pinI('me','',18),interactive:false}));
+  $('distCard').innerHTML='<div class="lb">홀 등록</div><div class="c" style="font-size:26px">'+(R().cur+1)+'번</div>';
+  const step=!g?(ok?'티에 서서 지도에서 <b>그린을 톡</b> 누르세요. 티는 지금 GPS 위치로 저장돼요.':'지도에서 <b>그린을 톡</b> 누르세요.'+(R().pv?' 그다음 티를 톡 누르면 돼요.':' (GPS가 잡히면 티는 자동)')):'이제 지도에서 <b>티 위치를 톡</b> 누르세요.';
+  $('recBox').innerHTML='<div class="grow small">'+step+(nc&&!g?'<br><span class="muted">점선 원 = 지도 데이터의 그린 위치. 원 근처를 누르면 그 그린 가운데로 맞춰요.</span>':'')+'</div>';
+  ban.style.display='block';ban.innerHTML=esc(!g?'⛳ '+(R().cur+1)+'번 홀은 아직 등록 전이에요':'⛳ 티 위치만 남았어요');
+  $('hzBox').innerHTML=(!g&&nc?'<button class="pri" id="bCmp">🧭 폰을 그린 쪽으로 향하고 누르기</button>':'')+(!h.tee&&ok&&g?'<button class="pri" id="bTeeHere">📍 지금 위치를 티로</button>':'');
+  if($('bCmp'))$('bCmp').onclick=compassGreen;if($('bTeeHere'))$('bTeeHere').onclick=()=>{h.tee=gps.pos.slice();finishReg(h)};
+  $('planBox').innerHTML='<span class="muted small">한 번 등록한 홀은 저장돼서 다음 라운드부터 바로 거리·공략이 나와요.</span>';renderShotBar(me&&me.p)}
 function updateLive(){
   const h=curHole();if(!h||!pmap)return;liveL.clearLayers();
   const g=greenPts(h),me=myPos(h),ban=$('playBanner');
   $('bPos').innerHTML=S.posMode==='gps'?'📍 GPS':'✋ 탭=내 위치';
   let msg='';
-  if(!g){$('distCard').innerHTML='<div class="lb">그린 미입력</div>';$('recBox').innerHTML='<span class="muted small">이 홀은 아직 그린을 찍지 않았어요. 코스 탭에서 그려 주세요.</span>';$('hzBox').innerHTML='';$('planBox').innerHTML='';renderShotBar(null);ban.style.display='none';return}
+  if(!g||!h.tee&&!(me.p&&me.src==='gps')){regPanel(h,g,me);return}
   if(me.src==='far')msg='코스에서 멀리 있어 티 기준으로 보여 줘요. (GPS는 코스에 가면 자동)';
   else if(S.posMode==='gps'&&!gps.pos)msg=gps.err?'GPS를 쓸 수 없어요: '+gps.err+' — 티 기준 표시':'GPS 찾는 중… 우선 티 기준으로 보여 줘요.';
   else if(me.src==='man')msg='지도를 눌러 내 위치를 옮기세요.';
@@ -455,6 +490,9 @@ function updateLive(){
   const tips=atTee||R().pv?holeTips(h):[];
   if(P&&P.length){$('planBox').innerHTML=(tips.length?'<div style="margin-bottom:4px">'+tips.map(x=>'💡 '+esc(x)).join('<br>')+'</div>':'')+'<b>공략</b> '+P.map((s,i)=>`<span${s.risk?' class="w"':''}>${i+1}타 ${esc(s.club.name)} ${fd(s.d)}${s.green?' → 그린':s.left?' (남은 '+fd(s.left)+')':''}${s.why?' · '+esc(s.why):''}${s.risk?' ⚠ '+HZ[s.risk.z.t][0]+' 주의':''}${s.note?' · '+esc(s.note):''}</span>`).join(' · ')+(atTee&&!(h.targets||[]).length?' <span class="muted">(도그렉 홀은 코스 탭에서 공략점을 찍으면 더 정확해요)</span>':'')}
   else $('planBox').innerHTML='';
+  if(h.fld){$('planBox').insertAdjacentHTML('beforeend','<div class="row small" style="margin-top:6px;gap:6px"><span class="muted">현장 등록 홀 · 파</span>'+[3,4,5].map(n=>'<button data-par="'+n+'" class="'+(h.par===n?'on':'')+'" style="padding:4px 10px">'+n+'</button>').join('')+'<button id="bReReg" style="padding:4px 10px">다시 등록</button></div>');
+    $('planBox').querySelectorAll('[data-par]').forEach(b=>b.onclick=()=>{h.par=+b.dataset.par;save();drawPlayHole()});
+    $('bReReg').onclick=()=>{if(!confirm('이 홀의 티·그린을 지우고 다시 등록할까요?'))return;Object.assign(h,{tee:null,green:null,front:null,back:null,gr:null,hz:[],targets:[],fld:false});save();fitDone=-1;drawPlayHole()}}
   renderShotBar(p);
 }
 function renderShotBar(p){
@@ -489,7 +527,7 @@ function goHole(d){const r=R(),c=courseOf(r);r.cur=(r.cur+d+c.holes.length)%c.ho
 $('hPrev').onclick=()=>goHole(-1);$('hNext').onclick=()=>goHole(1);
 $('bPos').onclick=()=>{S.posMode=S.posMode==='gps'?'man':'gps';save();toast(S.posMode==='gps'?'GPS로 내 위치를 따라가요':'지도를 누르면 그곳이 내 위치가 돼요');updateLive()};
 $('bPlan').onclick=()=>{S.plan=!S.plan;save();drawPlayHole()};
-$('bFit').onclick=()=>{const b=holeBounds(curHole()||{});if(b)pmap.fitBounds(b,{padding:[40,40],maxZoom:18})};
+$('bFit').onclick=()=>{const h=curHole()||{};const b=h.green&&h.tee?holeBounds(h):null;if(b)pmap.fitBounds(b,{padding:[40,40],maxZoom:18});else regView()};
 $('bMenu').onclick=()=>{const r=R();if(r.pv){openModal(`<h2>📖 공략집</h2><p class="muted small">${esc(r.cname)} — 홀을 넘기며 공략 경로와 팁을 미리 보세요. 공략 경로는 클럽 탭의 내 비거리로 계산해요.</p><button class="pri" style="width:100%;margin-bottom:8px" id="gRound">이 코스로 라운드 시작</button><button style="width:100%;margin-bottom:8px" id="gEdit">이 홀 수정하기</button><button class="ghost" style="width:100%" id="gClose">공략집 닫기</button>`,m=>{
    m.querySelector('#gRound').onclick=()=>{const c=courseOf(r),cur0=r.cur;PREV=null;const rr={id:uid(),cid:c.id,cname:c.name,date:today(),cur:cur0,holes:c.holes.map(()=>({s:null,p:null,fw:null,pen:0})),done:false};S.rounds.push(rr);S.active=rr.id;fitDone=-1;save();closeModal();renderPlay()};
    m.querySelector('#gEdit').onclick=()=>{eCourse=r.cid;eHole=r.cur;tool='move';closeModal();show('course')};
@@ -533,8 +571,8 @@ const SIZES=[['소',7],['중',13],['대',22]];
 function renderCourse(){
   if(eCourse&&S.courses.find(c=>c.id===eCourse)){$('sc-course').classList.add('edit');$('courseList').style.display='none';$('courseEdit').style.display='flex';renderEdit();return}
   eCourse=null;$('sc-course').classList.remove('edit');$('courseEdit').style.display='none';const e=$('courseList');e.style.display='block';
-  e.innerHTML=`<h2>내 코스</h2>${S.courses.length?S.courses.map(c=>{const n=c.holes.filter(h=>h.tee&&h.green).length,par=c.holes.reduce((s,h)=>s+h.par,0),len=c.holes.reduce((s,h)=>s+(holeLen(h)||0),0);return`<div class="card"><div class="row"><div class="grow"><b style="font-size:17px">${esc(c.name)}</b><div class="muted small">${c.holes.length}홀 · 파${par} · ${n}/${c.holes.length}홀 그림${len?' · '+fd(len)+U():''}</div></div></div>
-   <div class="row" style="margin-top:10px"><button class="pri grow" data-gd="${c.id}" ${n?'':'disabled'}>📖 공략집</button><button class="grow" data-ed="${c.id}">✏️ 수정</button><button class="grow" data-tl="${c.id}">📥 지도 저장</button><button data-dl="${c.id}" style="color:var(--bad)">삭제</button></div>${c.guess?'<div class="small" style="color:var(--acc);margin-top:6px">⚠ 지도 데이터에 일부 홀만 있는 코스예요. 빠진 홀은 ✏️ 수정에서 그려 주세요.</div>':''}</div>`}).join(''):'<div class="empty"><b>🗺</b>아직 코스가 없어요.<br>골프장을 찾으면 홀·그린·벙커·해저드를 자동으로 만들어 드려요.</div>'}
+  e.innerHTML=`<h2>내 코스</h2>${S.courses.length?S.courses.map(c=>{const n=c.holes.filter(h=>h.tee&&h.green).length,par=c.holes.reduce((s,h)=>s+h.par,0),len=c.holes.reduce((s,h)=>s+(holeLen(h)||0),0);return`<div class="card"><div class="row"><div class="grow"><b style="font-size:17px">${esc(c.name)}</b><div class="muted small">${c.holes.length}홀 · 파${par} · ${n}/${c.holes.length}홀 등록${len?' · '+fd(len)+U():''}</div></div></div>
+   <div class="row" style="margin-top:10px"><button class="pri grow" data-gd="${c.id}">📖 공략집</button><button class="grow" data-ed="${c.id}">✏️ 수정</button><button class="grow" data-tl="${c.id}">📥 지도 저장</button><button data-dl="${c.id}" style="color:var(--bad)">삭제</button></div>${n<c.holes.length?'<div class="small" style="color:var(--acc);margin-top:6px">⛳ '+(c.holes.length-n)+'개 홀이 아직 등록 전이에요. 라운드 중 티에 서서 지도에서 그린을 톡 누르면 등록돼요. 집에서 📖 공략집을 열어 티·그린을 차례로 톡 눌러 미리 등록해도 돼요.</div>':''}</div>`}).join(''):'<div class="empty"><b>🗺</b>아직 코스가 없어요.<br>골프장을 찾으면 홀·그린·벙커·해저드를 자동으로 만들어 드려요.</div>'}
    <button class="pri" style="width:100%;padding:13px;font-size:16px;margin-bottom:8px" id="bFindC">🔍 골프장 찾기 (자동으로 코스 만들기)</button>
    <p class="muted small" style="line-height:1.7;margin-top:14px">· <b>지도 미리 저장</b>: 집에서 와이파이로 눌러 두면 골프장에서 인터넷이 약해도 위성지도가 보여요.<br>· 자동 코스 데이터: © OpenStreetMap 기여자 (ODbL). 지도에 그려진 정도에 따라 일부 홀·해저드가 빠져 있을 수 있어요.<br>· 위성사진: Esri World Imagery. 사진이 오래됐을 수 있으니 실제 코스와 다르면 현장에서 다시 찍어 주세요.</p>`;
   if($('bNewC'))$('bNewC').onclick=()=>openModal(`<h2>새 코스</h2><label class="f">이름</label><input id="nN" placeholder="예: 푸른숲 CC 동코스"><label class="f">홀 수</label><div class="row"><button class="grow" data-n="9">9홀</button><button class="grow on" data-n="18">18홀</button></div><button class="pri" style="width:100%;margin-top:14px;padding:12px" id="nGo">만들기</button>`,m=>{let n=18;m.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;m.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -551,21 +589,24 @@ const normN=s=>String(s||'').toLowerCase().replace(/[\s()·\-_.,&]/g,'').replace
 function decKR(x){const o=x.c,cs=Math.cos(rad(o[0]));const P=v=>v&&v.length?[+(o[0]+v[1]/110540).toFixed(6),+(o[1]+v[0]/(111320*cs)).toFixed(6)]:null;
   const Z=(x.z||[]).map(([t,p,r,poly])=>{const q={t,p:P(p),r};if(poly){q.poly=[];for(let i=0;i<poly.length;i+=2)q.poly.push(P([poly[i],poly[i+1]]))}return q});
   return(x.g||[]).map(g=>({key:g.k,holes:g.h.map(([par,hcp,tee,green,front,back,tg,zs])=>({par,hcp,tee:P(tee),green:P(green),front:P(front),back:P(back),targets:(tg||[]).map(P),tgAuto:!!(tg&&tg.length),hz:(zs||[]).map(i=>JSON.parse(JSON.stringify(Z[i])))})).concat(Array.from({length:(9-g.h.length%9)%9},()=>newHole()))}))}
+function decExtra(x){const o=x.c,cs=Math.cos(rad(o[0]));const P=v=>v&&v.length?[+(o[0]+v[1]/110540).toFixed(6),+(o[1]+v[0]/(111320*cs)).toFixed(6)]:null;
+  const zAll=(x.z||[]).map(([t,p,r,poly])=>{const q={t,p:P(p),r};if(poly){q.poly=[];for(let i=0;i<poly.length;i+=2)q.poly.push(P([poly[i],poly[i+1]]))}return q});
+  return{gc:(x.gc||[]).map(g=>[...P(g),g[2]]),zAll}}
 async function findCourseDlg(){
   openModal(`<h2>골프장 찾기</h2><input id="fq" placeholder="골프장 이름 (예: 태광, 레이크사이드)" autocomplete="off"><div id="fr" class="small" style="margin-top:8px"><div class="muted">골프장 목록 불러오는 중…</div></div>
-   <p class="muted small" style="margin-top:10px">✅ 홀 데이터 있음 = 홀 순서·파·그린·벙커·해저드 자동 · 🟡 일부 홀만 있음 = 있는 홀만 자동, 나머지는 직접 · ⚪ 데이터 없음 = 위치만 잡아 드리고 직접 그리기<br>데이터: © OpenStreetMap 기여자</p>`);
+   <p class="muted small" style="margin-top:10px">✅ 홀 데이터 있음 = 홀 순서·파·그린·벙커·해저드 자동 · 🟡 일부 홀만 있음 = 있는 홀만 자동, 나머지는 직접 · ⚪ 홀 데이터 없음 = 라운드 중 티에서 그린을 톡 눌러 홀 등록 (한 번 등록하면 다음부터 자동)<br>데이터: © OpenStreetMap 기여자</p>`);
   let K;try{K=await loadKR()}catch(e){$('fr').innerHTML='<div class="muted">목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>';return}
   const draw=()=>{const q=normN($('fq').value);const L=(q?K.filter(x=>normN(x.n).includes(q)):K.filter(x=>x.g)).slice(0,40);
-    $('fr').innerHTML=(q?'':'<div class="muted" style="margin-bottom:6px">홀 데이터가 있는 골프장 (이름으로 검색하면 전체에서 찾아요)</div>')+(L.map(x=>{const i=K.indexOf(x),nh=x.g?x.g.reduce((s,g)=>s+g.h.length,0):0;return`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-k="${i}"><b>${x.g?(x.s==='hole'?'✅':'🟡'):'⚪'} ${esc(x.n)}</b><div class="muted">${x.a?esc(x.a)+' · ':''}${x.g?nh+'홀'+(x.g.length>1?' ('+x.g.map(g=>esc(g.k||'?')+' '+g.h.length).join(' / ')+')':''):'코스 데이터 없음'}</div></div>`}).join('')||'<div class="muted">찾는 골프장이 없어요. 다른 이름(예: CC 빼고)으로 찾아보세요.</div>');
+    $('fr').innerHTML=(q?'':'<div class="muted" style="margin-bottom:6px">홀 데이터가 있는 골프장 (이름으로 검색하면 전체에서 찾아요)</div>')+(L.map(x=>{const i=K.indexOf(x),nh=x.g?x.g.reduce((s,g)=>s+g.h.length,0):0;return`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-k="${i}"><b>${x.g?(x.s==='hole'?'✅':'🟡'):'⚪'} ${esc(x.n)}</b><div class="muted">${x.a?esc(x.a)+' · ':''}${x.g?nh+'홀'+(x.g.length>1?' ('+x.g.map(g=>esc(g.k||'?')+' '+g.h.length).join(' / ')+')':''):x.gc?'그린 위치 '+x.gc.length+'곳 있음 · 티에서 폰 방향으로 그린 자동 선택':'홀은 라운드 중 등록'}</div></div>`}).join('')||'<div class="muted">찾는 골프장이 없어요. 다른 이름(예: CC 빼고)으로 찾아보세요.</div>');
     $('fr').querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>pickKR(K[+d.dataset.k]))};
   $('fq').oninput=draw;draw();setTimeout(()=>$('fq').focus(),50)}
 function pickKR(x){
-  if(!x.g){const c={id:uid(),name:x.n,holes:Array.from({length:18},()=>newHole()),at:x.c};S.courses.push(c);save();closeModal();eCourse=c.id;eHole=0;tool='tee';show('course');setTimeout(()=>emap&&emap.setView(x.c,16),80);toast('위치를 잡았어요. 홀마다 티·그린을 찍어 주세요.',3500);return}
+  if(!x.g){const c={id:uid(),name:x.n,holes:Array.from({length:18},()=>newHole()),at:x.c,src:'osm',...decExtra(x)};S.courses.push(c);save();closeModal();show('course');toast('코스를 추가했어요. 라운드 중 티에서 그린을 톡 누르면 홀이 등록돼요.',4000);return}
   const G=decKR(x),opts=[];
   const nm=(...ks)=>x.n+(ks.filter(Boolean).length?' '+ks.filter(Boolean).join('+'):'');
   if(G.length>1&&G.every(g=>g.holes.length<=9)){for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)opts.push({name:nm(G[i].key,G[j].key),holes:[...G[i].holes,...G[j].holes],on:G.length<=3||opts.length===0});G.forEach(g=>opts.push({name:nm(g.key),holes:g.holes,on:false}))}
   else G.forEach(g=>opts.push({name:nm(g.key),holes:g.holes,on:true}));
-  const make=sel=>{let last=null;sel.forEach(o=>{last={id:uid(),name:o.name,holes:JSON.parse(JSON.stringify(o.holes)),src:'osm',guess:x.s!=='hole',at:x.c};S.courses.push(last)});save();closeModal();show('course');toast(sel.length+'개 코스를 만들었어요. 📖 공략집으로 확인해 보세요.',3200)};
+  const make=sel=>{let last=null;sel.forEach(o=>{last={id:uid(),name:o.name,holes:JSON.parse(JSON.stringify(o.holes)),src:'osm',guess:x.s!=='hole',at:x.c,...(x.gc?decExtra(x):{})};S.courses.push(last)});save();closeModal();show('course');toast(sel.length+'개 코스를 만들었어요. 📖 공략집으로 확인해 보세요.',3200)};
   if(opts.length===1){make(opts);return}
   openModal(`<h2>${esc(x.n)}</h2><p class="muted small">만들 코스를 고르세요 (9홀 코스는 두 개씩 묶어 18홀로).</p>${opts.map((o,i)=>`<label class="card row" style="padding:10px;margin-bottom:6px"><input type="checkbox" data-o="${i}" ${o.on?'checked':''} style="width:auto"><span class="grow">${esc(o.name)}</span><span class="muted small">${o.holes.length}홀 · 파${o.holes.reduce((s,h)=>s+h.par,0)}</span></label>`).join('')}<button class="pri" style="width:100%;padding:12px;margin-top:6px" id="oGo">만들기</button>`,m=>{
     m.querySelector('#oGo').onclick=()=>{const sel=opts.filter((o,i)=>m.querySelector('[data-o="'+i+'"]').checked);if(!sel.length){toast('하나 이상 고르세요');return}make(sel)}})}
