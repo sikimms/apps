@@ -457,7 +457,7 @@ function tipHtml(h){const c=courseOf(R()),Y=ydOf(h,c);if(!h.tip&&!Y)return'';ret
 function regPanel(h,g,me){const ban=$('playBanner'),nc=cands(h).length,ok=gpsOK();
   if(imOf(h)&&diagOn){const Y=ydOf(h,courseOf(R()));trackTee();const E=estPos(h);ban.style.display='none';
     $('distCard').innerHTML=E?'<div class="lb">그린까지 (추정)</div><div class="c" style="font-size:26px">'+fd(E.left)+'<small>'+U()+'</small></div><div class="fb">티에서 '+fd(E.m)+'</div>':'<div class="lb">'+(R().cur+1)+'번 · 파'+h.par+'</div><div class="c" style="font-size:26px">'+(Y?fd(Y.m):'—')+'<small>'+U()+'</small></div>';
-    $('recBox').innerHTML='<div class="grow small">'+(E?'티에서 GPS로 걸어온 거리만큼 <b>페어웨이 가운데</b>에 내 위치를 놓았어요 (추정).':teeOfRound()?'GPS 신호를 기다리는 중…':'라운드 중엔 티에 서면 GPS로 시작 위치를 잡아요. 공략도를 톡하면 거리가 나와요.')+'<br><span class="muted"><b>📍 GPS</b> = 실제 지도 · 그 지도에서 그린을 한 번 톡해 두면 실제 GPS 좌표로 정확하게 나와요.</span></div>'+(gpsGood()&&!R().pv?'<button id="bGt" style="white-space:nowrap">📍 여기가 티</button>':'');if($('bGt'))$('bGt').onclick=()=>{const r=R();r.gt=r.gt||{};r.gt[r.cur]=gps.pos.slice();teeT={hole:r.cur,cand:null,lock:true};save();toast('여기를 티로 잡았어요');updateLive()};$('planBox').innerHTML=tipHtml(h);renderShotBar(me&&me.p);drawDiag(h,null);return}
+    $('recBox').innerHTML='<div class="grow small">'+(E?'티에서 GPS로 걸어온 거리만큼 <b>페어웨이 가운데</b>에 내 위치를 놓았어요 (추정).':teeOfRound()?'GPS 신호를 기다리는 중…':'라운드 중엔 티에 서면 GPS로 시작 위치를 잡아요. 공략도를 톡하면 거리가 나와요.')+'<br><span class="muted"><b>🛰 위성</b> = 위성사진 지도 · 거기서 그린을 한 번 톡해 두면 실제 GPS 좌표로 정확하게 나와요.</span></div>'+(gpsGood()&&!R().pv?'<button id="bGt" style="white-space:nowrap">📍 여기가 티</button>':'');if($('bGt'))$('bGt').onclick=()=>{const r=R();r.gt=r.gt||{};r.gt[r.cur]=gps.pos.slice();teeT={hole:r.cur,cand:null,lock:true};save();toast('여기를 티로 잡았어요');updateLive()};$('planBox').innerHTML=tipHtml(h);renderShotBar(me&&me.p);drawDiag(h,null);return}
   if(gps.pos)liveL.addLayer(L.marker(gps.pos,{icon:pinI('me','',18),interactive:false}));
   $('distCard').innerHTML='<div class="lb">홀 등록</div><div class="c" style="font-size:26px">'+(R().cur+1)+'번</div>';
   const step=!g?(ok?'티에 서서 지도에서 <b>그린을 톡</b> 누르세요. 티는 지금 GPS 위치로 저장돼요.':'지도에서 <b>그린을 톡</b> 누르세요.'+(R().pv?' 그다음 티를 톡 누르면 돼요.':' (GPS가 잡히면 티는 자동)')):'이제 지도에서 <b>티 위치를 톡</b> 누르세요.';
@@ -499,7 +499,7 @@ function diagXf(h){const im=imOf(h);if(!im||!h.tee||!h.green)return null;const o
   const inv=(x,y)=>{const dx=x-im.T[0],dy=y-im.T[1],Li=vi[0]*vi[0]+vi[1]*vi[1],u=(dx*vi[0]+dy*vi[1])/Li,w=(dx*pr[0]+dy*pr[1])/Li;const ex=u*gx[0]+w*gx[1],ny=u*gx[1]-w*gx[0];return[o[0]+ny/110540,o[1]+ex/(111320*Math.cos(rad(o[0])))]};
   return{f,inv}}
 function drawDiag(h,p){const b=$('bDiag'),d=$('diag');if(!h||!imOf(h)){b.style.display='none';d.classList.remove('show');return}
-  const xf=diagXf(h),on=diagOn;b.style.display=on?'none':'';b.innerHTML='📋 공략도';d.classList.toggle('show',on);if(!on)return;
+  const xf=diagXf(h),on=diagOn;b.style.display='';b.innerHTML=on?'🛰 위성':'📋 공략도';d.classList.toggle('show',on);if(!on)return;
   const im=imOf(h),W=d.clientWidth||300,H=d.clientHeight||300;d.style.background=im.syn?'#3f6b35':'';
   // 홀 부분(티·그린 주변)만 크게
   const xs=[im.T[0],im.G[0]].concat(im.IP?[im.IP[0]]:[]),ys=[im.T[1],im.G[1]].concat(im.IP?[im.IP[1]]:[]);
@@ -595,7 +595,7 @@ function drawTitleOnly(){const r=R(),c=courseOf(r),h=curHole(),len=holeLen(h);le
   const Y0=ydOf(h,c);$('holeTitle').innerHTML=`<b>${r.cur+1}번 홀 · 파${h.par}</b>${len?' · '+fd(len)+U():Y0?' · '+Y0.v+'yd':''}${h.hcp?' · HCP '+esc(h.hcp):''}<div>${esc(c.name)} · ${n?'현재 '+tot+'타 ('+(tot-par>0?'+':'')+(tot-par)+') · '+n+'홀':'스코어 없음'}</div>`}
 function goHole(d){diagPeek=false;aimPx=null;const r=R(),c=courseOf(r);r.cur=(r.cur+d+c.holes.length)%c.holes.length;aim=null;manPos=null;save();drawPlayHole()}
 $('hPrev').onclick=()=>goHole(-1);$('hNext').onclick=()=>goHole(1);
-$('bPos').onclick=()=>{if($('diag').classList.contains('show')){diagOn=false;if(S.posMode!=='gps'){S.posMode='gps';save()}toast('실제 지도 · GPS 내 위치');updateLive();return}S.posMode=S.posMode==='gps'?'man':'gps';save();toast(S.posMode==='gps'?'GPS로 내 위치를 따라가요':'지도를 누르면 그곳이 내 위치가 돼요');updateLive()};
+$('bPos').onclick=()=>{S.posMode=S.posMode==='gps'?'man':'gps';save();toast(S.posMode==='gps'?'GPS로 내 위치를 따라가요':'지도를 누르면 그곳이 내 위치가 돼요');updateLive()};
 $('bPlan').onclick=()=>{S.plan=!S.plan;save();drawPlayHole()};
 $('bDiag').onclick=()=>{diagOn=!diagOn;updateLive()};
 $('bFit').onclick=()=>{const h=curHole()||{};const b=h.green&&h.tee?holeBounds(h):null;if(b)pmap.fitBounds(b,{padding:[40,40],maxZoom:18});else regView()};
