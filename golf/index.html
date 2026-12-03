@@ -489,7 +489,7 @@ function teeOfRound(){const r=R();return r&&r.gt&&r.gt[r.cur]}
 function trackTee(){const r=R();if(!r||r.pv||!gpsGood())return;const c=courseOf(r);if(c&&c.at&&dist(gps.pos,c.at)>4000)return;
   r.gt=r.gt||{};if(teeT.hole!==r.cur){teeT={hole:r.cur,cand:null,lock:false}}if(teeT.lock)return;
   const now=Date.now(),p=gps.pos.slice();if(!r.gt[r.cur]){r.gt[r.cur]=p;save();teeT.cand={p,t:now};return}
-  if(teeT.cand&&dist(p,teeT.cand.p)<15){if(now-teeT.cand.t>40000&&dist(r.gt[r.cur],teeT.cand.p)>8){r.gt[r.cur]=teeT.cand.p;save()}return}
+  if(teeT.cand&&dist(p,teeT.cand.p)<15){if(now-teeT.cand.t>15000&&dist(r.gt[r.cur],teeT.cand.p)>5){r.gt[r.cur]=teeT.cand.p;save()}return}
   if(dist(p,r.gt[r.cur])>50){teeT.lock=true;return}teeT.cand={p,t:now}}
 function estPos(h){const t=teeOfRound(),P=diagPath(h);if(!t||!P||!gpsGood())return null;const m=dist(t,gps.pos);return{m,left:Math.max(0,P.Lm-m),px:P.at(m),P}}
 // 그림 좌표 ↔ 실제 좌표: 티→그린을 그림의 T→G에 맞추는 닮음 변환
