@@ -636,10 +636,10 @@ function decExtra(x){const o=x.c,cs=Math.cos(rad(o[0]));const P=v=>v&&v.length?[
   return{gc:(x.gc||[]).map(g=>[...P(g),g[2]]),zAll}}
 async function findCourseDlg(){
   openModal(`<h2>골프장 찾기</h2><input id="fq" placeholder="골프장 이름 (예: 태광, 레이크사이드)" autocomplete="off"><div id="fr" class="small" style="margin-top:8px"><div class="muted">골프장 목록 불러오는 중…</div></div>
-   <p class="muted small" style="margin-top:10px">✅ 홀 데이터 있음 = 홀 순서·파·그린·벙커·해저드 자동 · 🟡 일부 홀만 있음 = 있는 홀만 자동, 나머지는 직접 · ⚪ 홀 데이터 없음 = 라운드 중 티에서 그린을 톡 눌러 홀 등록 (한 번 등록하면 다음부터 자동)<br>데이터: © OpenStreetMap 기여자</p>`);
+   <p class="muted small" style="margin-top:10px">📋 홈페이지 공략 = 골프장 홈페이지의 파·티별 거리·홀 공략도(티에서 위치를 한 번 등록하면 공략도에 내 위치 표시) · ✅ 홀 데이터 있음 = 홀 순서·파·그린·벙커·해저드 자동 · 🟡 일부 홀만 있음 = 있는 홀만 자동, 나머지는 직접 · ⚪ 홀 데이터 없음 = 라운드 중 티에서 그린을 톡 눌러 홀 등록 (한 번 등록하면 다음부터 자동)<br>데이터: © OpenStreetMap 기여자 · 📋 공략도·거리 출처: 각 골프장 홈페이지</p>`);
   let K;try{K=await loadKR()}catch(e){$('fr').innerHTML='<div class="muted">목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>';return}
-  const draw=()=>{const q=normN($('fq').value);const L=(q?K.filter(x=>normN(x.n).includes(q)):K.filter(x=>x.g)).slice(0,40);
-    $('fr').innerHTML=(q?'':'<div class="muted" style="margin-bottom:6px">홀 데이터가 있는 골프장 (이름으로 검색하면 전체에서 찾아요)</div>')+(L.map(x=>{const i=K.indexOf(x),nh=x.g?x.g.reduce((s,g)=>s+g.h.length,0):0;return`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-k="${i}"><b>${x.g?(x.s==='hole'?'✅':'🟡'):'⚪'} ${esc(x.n)}</b><div class="muted">${x.a?esc(x.a)+' · ':''}${x.g?nh+'홀'+(x.g.length>1?' ('+x.g.map(g=>esc(g.k||'?')+' '+g.h.length).join(' / ')+')':''):x.gc?'그린 위치 '+x.gc.length+'곳 있음 · 티에서 폰 방향으로 그린 자동 선택':'홀은 라운드 중 등록'}</div></div>`}).join('')||'<div class="muted">찾는 골프장이 없어요. 다른 이름(예: CC 빼고)으로 찾아보세요.</div>');
+  const draw=()=>{const q=normN($('fq').value);const L=(q?K.filter(x=>normN(x.n).includes(q)):K.filter(x=>x.g||x.pk)).slice(0,40);
+    $('fr').innerHTML=(q?'':'<div class="muted" style="margin-bottom:6px">홀 데이터가 있는 골프장 (이름으로 검색하면 전체에서 찾아요)</div>')+(L.map(x=>{const i=K.indexOf(x),nh=x.g?x.g.reduce((s,g)=>s+g.h.length,0):0;return`<div class="card" style="padding:10px;margin-bottom:6px;cursor:pointer" data-k="${i}"><b>${x.pk?'📋':x.g?(x.s==='hole'?'✅':'🟡'):'⚪'} ${esc(x.n)}</b><div class="muted">${x.a?esc(x.a)+' · ':''}${x.pk?'홈페이지 '+(x.pk.nines.some(n=>n.holes.some(h=>h.img))?'공략도·':'')+'파·티별 거리 · '+x.pk.nines.map(n=>esc(n.key)).join('/')+' '+x.pk.nines.reduce((t,n)=>t+n.holes.length,0)+'홀':x.g?nh+'홀'+(x.g.length>1?' ('+x.g.map(g=>esc(g.k||'?')+' '+g.h.length).join(' / ')+')':''):x.gc?'그린 위치 '+x.gc.length+'곳 있음 · 티에서 폰 방향으로 그린 자동 선택':'홀은 라운드 중 등록'}</div></div>`}).join('')||'<div class="muted">찾는 골프장이 없어요. 다른 이름(예: CC 빼고)으로 찾아보세요.</div>');
     $('fr').querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>pickKR(K[+d.dataset.k]))};
   $('fq').oninput=draw;draw();setTimeout(()=>$('fq').focus(),50)}
 // 코스 파일: {kind:'golf-pack',name,at,tees,tee,src,nines:[{key,holes:[{par,hcp,yd:{B:..},tip,img:{u,W,H,T,G,IP}}]}]}
@@ -656,6 +656,7 @@ function importPack(P){if(!P||P.kind!=='golf-pack'||!P.nines){toast('모두의 �
     m.querySelector('#oGo').onclick=()=>{const sel=opts.filter((o,i)=>m.querySelector('[data-o="'+i+'"]').checked);if(!sel.length){toast('하나 이상 고르세요');return}make(sel)}})}
 const ydOf=(h,c)=>{if(!h||!h.yd)return null;const k=c&&c.tee&&h.yd[c.tee]!=null?c.tee:Object.keys(h.yd)[0];return{k,v:h.yd[k],m:Math.round(h.yd[k]*0.9144)}};
 function pickKR(x){
+  if(x.pk){importPack(x.pk);return}
   if(!x.g){const c={id:uid(),name:x.n,holes:Array.from({length:18},()=>newHole()),at:x.c,src:'osm',...decExtra(x)};S.courses.push(c);save();closeModal();show('course');toast('코스를 추가했어요. 라운드 중 티에서 그린을 톡 누르면 홀이 등록돼요.',4000);return}
   const G=decKR(x),opts=[];
   const nm=(...ks)=>x.n+(ks.filter(Boolean).length?' '+ks.filter(Boolean).join('+'):'');
