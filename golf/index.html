@@ -479,7 +479,7 @@ function imOf(h){if(h.img)return h.img;if(!h.yd)return null;const Y=ydOf(h,cours
   return SYN[k]={u:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(v),W,H,T,G,IP:null,syn:true}}
 let diagOn=true,diagPeek=false,aimPx=null,teeT={hole:-1,cand:null,lock:false};
 // 그림 공략선(티→IP→그린)과 축척(홈페이지 거리 ÷ 그림 길이, m/px)
-function diagPath(h){const im=imOf(h),Y=ydOf(h,courseOf(R()));if(!im||!Y)return null;const pts=[im.T].concat(im.IP?[im.IP]:[],[im.G]),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function diagPath(h){const im=imOf(h),Y=ydOf(h,courseOf(R()));if(!im||!Y)return null;const pts=[im.T].concat(im.IP?[im.IP]:[],im.IP2?[im.IP2]:[],[im.G]),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   let Lp=0;for(let i=1;i<pts.length;i++)Lp+=pl(pts[i-1],pts[i]);if(!Lp)return null;const mpp=Y.m/Lp;
   const at=m=>{let left=Math.max(0,m)/mpp;for(let i=1;i<pts.length;i++){const d=pl(pts[i-1],pts[i]);if(left<=d||i===pts.length-1){const t=Math.min(1,left/d);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]}left-=d}};
   return{mpp,Lm:Y.m,at,pl}}
@@ -502,7 +502,7 @@ function drawDiag(h,p){const b=$('bDiag'),d=$('diag');if(!h||!imOf(h)){b.style.d
   const xf=diagXf(h),on=diagOn;b.style.display='';b.innerHTML=on?'🛰 위성':'📋 공략도';d.classList.toggle('show',on);if(!on)return;
   const im=imOf(h),W=d.clientWidth||300,H=d.clientHeight||300;d.style.background=im.syn?'#3f6b35':'';
   // 홀 부분(티·그린 주변)만 크게
-  const xs=[im.T[0],im.G[0]].concat(im.IP?[im.IP[0]]:[]),ys=[im.T[1],im.G[1]].concat(im.IP?[im.IP[1]]:[]);
+  const xs=[im.T[0],im.G[0]].concat(im.IP?[im.IP[0]]:[],im.IP2?[im.IP2[0]]:[]),ys=[im.T[1],im.G[1]].concat(im.IP?[im.IP[1]]:[],im.IP2?[im.IP2[1]]:[]);
   const bx0=Math.min(...xs)-im.W*.12,bx1=Math.max(...xs)+im.W*.12,by0=Math.min(...ys)-im.H*.10,by1=Math.max(...ys)+im.H*.14;
   const sc=Math.min(W/(bx1-bx0),H/(by1-by0)),ox=(W-(bx1-bx0)*sc)/2-bx0*sc,oy=(H-(by1-by0)*sc)/2-by0*sc;
   const X=(x,y)=>[ox+x*sc,oy+y*sc];
