@@ -479,7 +479,13 @@ function imOf(h){if(h.img)return h.img;if(!h.yd)return null;const Y=ydOf(h,cours
   return SYN[k]={u:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(v),W,H,T,G,IP:null,syn:true}}
 let diagOn=true,diagPeek=false,aimPx=null,teeT={hole:-1,cand:null,lock:false};
 // 그림 공략선(티→IP→그린)과 축척(홈페이지 거리 ÷ 그림 길이, m/px)
-function diagPath(h){const im=imOf(h),Y=ydOf(h,courseOf(R()));if(!im||!Y)return null;const pts=[im.T].concat(im.IP?[im.IP]:[],im.IP2?[im.IP2]:[],[im.G]),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function diagPath(h){const im=imOf(h),Y=ydOf(h,courseOf(R()));if(!im||!Y)return null;
+  // 원근 사진(티 뒤 하늘에서 찍은 그림): 그린까지 남은 거리 r → 화면 높이 y = yh + k/(D−r) (사진 속 티 마커로 맞춘 값), 위치는 공략선 위에서 그 높이의 점
+  if(im.PK){const K=im.PK,pts=[].concat(im.TB?[im.TB]:[],[im.T],im.IP?[im.IP]:[],im.IP2?[im.IP2]:[],[im.G]).reverse(),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const byY=y=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(y<=b[1]||i===pts.length-1){const t=b[1]===a[1]?1:Math.max(0,Math.min(i===pts.length-1?3:1,(y-a[1])/(b[1]-a[1])));return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}}};
+    const yOf=r=>K.yh+K.k/(K.D-Math.max(0,r)),rem=p=>p[1]<=K.yh?K.D:Math.max(0,K.D-K.k/(p[1]-K.yh));
+    return{mpp:1,Lm:Y.m,at:m=>byY(yOf(Y.m-m)),rem,pl}}
+  const pts=[im.T].concat(im.IP?[im.IP]:[],im.IP2?[im.IP2]:[],[im.G]),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   let Lp=0;for(let i=1;i<pts.length;i++)Lp+=pl(pts[i-1],pts[i]);if(!Lp)return null;const mpp=Y.m/Lp;
   const at=m=>{let left=Math.max(0,m)/mpp;for(let i=1;i<pts.length;i++){const d=pl(pts[i-1],pts[i]);if(left<=d||i===pts.length-1){const t=Math.min(1,left/d);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]}left-=d}};
   return{mpp,Lm:Y.m,at,pl}}
@@ -493,7 +499,9 @@ function trackTee(){const r=R();if(!r||r.pv||!gpsGood())return;const c=courseOf(
   if(dist(p,r.gt[r.cur])>50){teeT.lock=true;return}teeT.cand={p,t:now}}
 function estPos(h){const t=teeOfRound(),P=diagPath(h);if(!t||!P||!gpsGood())return null;const m=dist(t,gps.pos);return{m,left:Math.max(0,P.Lm-m),px:P.at(m),P}}
 // 그림 좌표 ↔ 실제 좌표: 티→그린을 그림의 T→G에 맞추는 닮음 변환
-function diagXf(h){const im=imOf(h);if(!im||!h.tee||!h.green)return null;const o=h.tee,gx=XY(o,h.green),L2=gx[0]*gx[0]+gx[1]*gx[1];if(L2<100)return null;
+function diagXf(h){const im=imOf(h);if(!im||!h.tee||!h.green)return null;
+  if(im.PK){const P=diagPath(h);if(!P)return null;const g=greenPts(h).c,o=h.tee,L=dist(o,g);if(L<10)return null;
+    return{f:ll=>P.at(P.Lm-dist(ll,g)),inv:(x,y)=>{const t=Math.min(1.5,P.rem([x,y])/L);return[g[0]+(o[0]-g[0])*t,g[1]+(o[1]-g[1])*t]}}}const o=h.tee,gx=XY(o,h.green),L2=gx[0]*gx[0]+gx[1]*gx[1];if(L2<100)return null;
   const vi=[im.G[0]-im.T[0],im.G[1]-im.T[1]],pr=[-vi[1],vi[0]];
   const f=ll=>{const q=XY(o,ll),u=(q[0]*gx[0]+q[1]*gx[1])/L2,w=(q[0]*gx[1]-q[1]*gx[0])/L2;return[im.T[0]+u*vi[0]+w*pr[0],im.T[1]+u*vi[1]+w*pr[1]]};
   const inv=(x,y)=>{const dx=x-im.T[0],dy=y-im.T[1],Li=vi[0]*vi[0]+vi[1]*vi[1],u=(dx*vi[0]+dy*vi[1])/Li,w=(dx*pr[0]+dy*pr[1])/Li;const ex=u*gx[0]+w*gx[1],ny=u*gx[1]-w*gx[0];return[o[0]+ny/110540,o[1]+ex/(111320*Math.cos(rad(o[0])))]};
@@ -510,10 +518,10 @@ function drawDiag(h,p){const b=$('bDiag'),d=$('diag');if(!h||!imOf(h)){b.style.d
   if(xf&&p){const q=X(...xf.f(p)),g=greenPts(h),dc=dist(p,g.c);html+='<div class="me" style="left:'+q[0]+'px;top:'+q[1]+'px"></div><div class="lab" style="left:'+q[0]+'px;top:'+q[1]+'px">그린 '+fd(dc)+U()+'</div>';
     if(aim){const a=X(...xf.f(aim));html+='<div class="aimp" style="left:'+a[0]+'px;top:'+a[1]+'px"></div><div class="lab" style="left:'+a[0]+'px;top:'+a[1]+'px">'+fd(dist(p,aim))+' → 남은 '+fd(dist(aim,g.c))+'</div>'}}
   let mpp=0;if(!xf){const Y=ydOf(h,courseOf(R())),PP=diagPath(h),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);mpp=PP?PP.mpp:0;const E=estPos(h),O=E?E.px:im.T;
-    const t=X(...im.T),g=X(...im.G);html+='<div class="lab" style="left:'+t[0]+'px;top:'+t[1]+'px">티</div>';
+    const t=X(...(PP&&PP.rem?PP.at(0):im.T)),g=X(...im.G);html+='<div class="lab" style="left:'+t[0]+'px;top:'+t[1]+'px">티</div>';
     if(mpp){html+='<div class="lab" style="left:'+g[0]+'px;top:'+g[1]+'px">그린 '+fd(Y.m)+U()+'</div>';
       if(E){const q=X(...E.px);html+='<div class="me" style="left:'+q[0]+'px;top:'+q[1]+'px;opacity:.85"></div><div class="lab" style="left:'+q[0]+'px;top:'+q[1]+'px">약 '+fd(E.left)+' 남음</div>'}
-      if(aimPx){const a=X(...aimPx),d1=pl(O,aimPx)*mpp,d2=pl(aimPx,im.G)*mpp;html+='<div class="aimp" style="left:'+a[0]+'px;top:'+a[1]+'px"></div><div class="lab" style="left:'+a[0]+'px;top:'+a[1]+'px">'+(E?'':'티에서 ')+fd(d1)+' → 남은 '+fd(d2)+'</div>'}}
+      if(aimPx){const a=X(...aimPx),d2=PP.rem?PP.rem(aimPx):pl(aimPx,im.G)*mpp,d1=PP.rem?Math.abs((E?E.left:Y.m)-d2):pl(O,aimPx)*mpp;html+='<div class="aimp" style="left:'+a[0]+'px;top:'+a[1]+'px"></div><div class="lab" style="left:'+a[0]+'px;top:'+a[1]+'px">'+(E?'':'티에서 ')+fd(d1)+' → 남은 '+fd(d2)+'</div>'}}
   }
   html+='<div class="src">'+(im.syn?'기본 홀 그림 · 거리: 골프장 홈페이지':'공략도: 골프장 홈페이지')+'</div>';d.innerHTML=html;
   d.onclick=e=>{const rc=d.getBoundingClientRect(),x=(e.clientX-rc.left-ox)/sc,y=(e.clientY-rc.top-oy)/sc;if(!xf){if(!mpp)return;aimPx=aimPx&&Math.hypot(aimPx[0]-x,aimPx[1]-y)*sc<20?null:[x,y];drawDiag(h,p);return}const ll=xf.inv(x,y);if(aim&&dist(aim,ll)<12)aim=null;else aim=ll;updateLive()}}
