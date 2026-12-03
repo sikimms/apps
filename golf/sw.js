@@ -1,5 +1,5 @@
-// 오프라인 저장 (버전 e47d338338)
-const CACHE='golf-e47d338338',FILES=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
+// 오프라인 저장 (버전 012518d61f)
+const CACHE='golf-012518d61f',FILES=["./","index.html","courses_kr.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('golf-')&&k!==CACHE&&k!=='golf-tiles'&&k!=='golf-lib').map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
