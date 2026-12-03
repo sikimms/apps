@@ -455,7 +455,7 @@ function onPlayTap(e){const p=[e.latlng.lat,e.latlng.lng];const h0=curHole();
   if(aim&&dist(aim,p)<12)aim=null;else aim=p;updateLive()}
 function tipHtml(h){const c=courseOf(R()),Y=ydOf(h,c);if(!h.tip&&!Y)return'';return'<div class="tipbox">'+(Y?'<b>'+Y.k+' '+Y.v+'yd ('+Y.m+'m)</b>'+(h.hcp?' · HCP '+esc(h.hcp):'')+(h.tip?'<br>':''):'')+(h.tip?'📋 '+esc(h.tip):'')+'</div>'}
 function regPanel(h,g,me){const ban=$('playBanner'),nc=cands(h).length,ok=gpsOK();
-  if(h.img&&diagOn){const Y=ydOf(h,courseOf(R()));trackTee();const E=estPos(h);ban.style.display='none';
+  if(imOf(h)&&diagOn){const Y=ydOf(h,courseOf(R()));trackTee();const E=estPos(h);ban.style.display='none';
     $('distCard').innerHTML=E?'<div class="lb">그린까지 (추정)</div><div class="c" style="font-size:26px">'+fd(E.left)+'<small>'+U()+'</small></div><div class="fb">티에서 '+fd(E.m)+'</div>':'<div class="lb">'+(R().cur+1)+'번 · 파'+h.par+'</div><div class="c" style="font-size:26px">'+(Y?fd(Y.m):'—')+'<small>'+U()+'</small></div>';
     $('recBox').innerHTML='<div class="grow small">'+(E?'티에서 GPS로 걸어온 거리만큼 <b>페어웨이 가운데</b>에 내 위치를 놓았어요 (추정).':teeOfRound()?'GPS 신호를 기다리는 중…':'라운드 중엔 티에 서면 GPS로 시작 위치를 잡아요. 공략도를 톡하면 거리가 나와요.')+'<br><span class="muted"><b>📍 GPS</b> = 실제 지도 · 그 지도에서 그린을 한 번 톡해 두면 실제 GPS 좌표로 정확하게 나와요.</span></div>'+(gpsGood()&&!R().pv?'<button id="bGt" style="white-space:nowrap">📍 여기가 티</button>':'');if($('bGt'))$('bGt').onclick=()=>{const r=R();r.gt=r.gt||{};r.gt[r.cur]=gps.pos.slice();teeT={hole:r.cur,cand:null,lock:true};save();toast('여기를 티로 잡았어요');updateLive()};$('planBox').innerHTML=tipHtml(h);renderShotBar(me&&me.p);drawDiag(h,null);return}
   if(gps.pos)liveL.addLayer(L.marker(gps.pos,{icon:pinI('me','',18),interactive:false}));
@@ -467,9 +467,19 @@ function regPanel(h,g,me){const ban=$('playBanner'),nc=cands(h).length,ok=gpsOK(
   $('hzBox').innerHTML=(!g&&nc?'<button class="pri" id="bCmp">🧭 폰을 그린 쪽으로 향하고 누르기</button>':'')+(!g&&!nc&&Y&&ok?'<button class="pri" id="bCmpY">🧭 폰을 깃대 쪽으로 향하고 누르기 ('+Y.k+' '+Y.m+'m)</button>':'')+(!h.tee&&ok&&g?'<button class="pri" id="bTeeHere">📍 지금 위치를 티로</button>':'');
   if($('bCmp'))$('bCmp').onclick=compassGreen;if($('bCmpY'))$('bCmpY').onclick=compassYd;if($('bTeeHere'))$('bTeeHere').onclick=()=>{h.tee=gps.pos.slice();finishReg(h)};
   $('planBox').innerHTML=tipHtml(h)+'<span class="muted small">한 번 등록한 홀은 저장돼서 다음 라운드부터 바로 거리·공략이 나와요.</span>';renderShotBar(me&&me.p);drawDiag(h,null)}
+const SYN={};
+function imOf(h){if(h.img)return h.img;if(!h.yd)return null;const Y=ydOf(h,courseOf(R()));if(!Y)return null;const k=h.par+'|'+Y.m;if(SYN[k])return SYN[k];
+  const W=300,H=640,T=[150,590],G=[150,70],mpp=Y.m/(T[1]-G[1]),yOf=m=>G[1]+m/mpp,fw=h.par===3?0:34;
+  let v='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="'+W+'" height="'+H+'" fill="#3f6b35"/>';
+  if(fw){const y0=yOf(Math.min(Y.m-60,Y.m*.82));v+='<path d="M'+(150-fw*.8)+' '+y0+' Q150 '+(y0-8)+' '+(150+fw*.8)+' '+y0+' L'+(150+fw)+' '+(G[1]+40)+' Q150 '+(G[1]+20)+' '+(150-fw)+' '+(G[1]+40)+' Z" fill="#6fae4f"/>'}
+  v+='<ellipse cx="150" cy="'+G[1]+'" rx="30" ry="24" fill="#8fd16a" stroke="#c9f0a8" stroke-width="2"/><line x1="150" y1="'+G[1]+'" x2="150" y2="'+(G[1]-30)+'" stroke="#fff" stroke-width="2"/><path d="M150 '+(G[1]-30)+' l16 6 l-16 6z" fill="#e33"/>';
+  v+='<rect x="136" y="'+(T[1]-8)+'" width="28" height="16" rx="3" fill="#8fd16a"/>';
+  [100,150,200,250].forEach(m=>{if(m<Y.m-30){const y=yOf(m);v+='<line x1="95" y1="'+y+'" x2="205" y2="'+y+'" stroke="#fff" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="210" y="'+(y+4)+'" font-size="12" fill="#fff" fill-opacity=".8" font-family="sans-serif">'+m+'m</text>'}});
+  v+='<line x1="150" y1="'+T[1]+'" x2="150" y2="'+G[1]+'" stroke="#e33" stroke-width="2" stroke-opacity=".7"/></svg>';
+  return SYN[k]={u:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(v),W,H,T,G,IP:null,syn:true}}
 let diagOn=true,diagPeek=false,aimPx=null,teeT={hole:-1,cand:null,lock:false};
 // 그림 공략선(티→IP→그린)과 축척(홈페이지 거리 ÷ 그림 길이, m/px)
-function diagPath(h){const im=h.img,Y=ydOf(h,courseOf(R()));if(!im||!Y)return null;const pts=[im.T].concat(im.IP?[im.IP]:[],[im.G]),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function diagPath(h){const im=imOf(h),Y=ydOf(h,courseOf(R()));if(!im||!Y)return null;const pts=[im.T].concat(im.IP?[im.IP]:[],[im.G]),pl=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   let Lp=0;for(let i=1;i<pts.length;i++)Lp+=pl(pts[i-1],pts[i]);if(!Lp)return null;const mpp=Y.m/Lp;
   const at=m=>{let left=Math.max(0,m)/mpp;for(let i=1;i<pts.length;i++){const d=pl(pts[i-1],pts[i]);if(left<=d||i===pts.length-1){const t=Math.min(1,left/d);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]}left-=d}};
   return{mpp,Lm:Y.m,at,pl}}
@@ -483,14 +493,14 @@ function trackTee(){const r=R();if(!r||r.pv||!gpsGood())return;const c=courseOf(
   if(dist(p,r.gt[r.cur])>50){teeT.lock=true;return}teeT.cand={p,t:now}}
 function estPos(h){const t=teeOfRound(),P=diagPath(h);if(!t||!P||!gpsGood())return null;const m=dist(t,gps.pos);return{m,left:Math.max(0,P.Lm-m),px:P.at(m),P}}
 // 그림 좌표 ↔ 실제 좌표: 티→그린을 그림의 T→G에 맞추는 닮음 변환
-function diagXf(h){const im=h.img;if(!im||!h.tee||!h.green)return null;const o=h.tee,gx=XY(o,h.green),L2=gx[0]*gx[0]+gx[1]*gx[1];if(L2<100)return null;
+function diagXf(h){const im=imOf(h);if(!im||!h.tee||!h.green)return null;const o=h.tee,gx=XY(o,h.green),L2=gx[0]*gx[0]+gx[1]*gx[1];if(L2<100)return null;
   const vi=[im.G[0]-im.T[0],im.G[1]-im.T[1]],pr=[-vi[1],vi[0]];
   const f=ll=>{const q=XY(o,ll),u=(q[0]*gx[0]+q[1]*gx[1])/L2,w=(q[0]*gx[1]-q[1]*gx[0])/L2;return[im.T[0]+u*vi[0]+w*pr[0],im.T[1]+u*vi[1]+w*pr[1]]};
   const inv=(x,y)=>{const dx=x-im.T[0],dy=y-im.T[1],Li=vi[0]*vi[0]+vi[1]*vi[1],u=(dx*vi[0]+dy*vi[1])/Li,w=(dx*pr[0]+dy*pr[1])/Li;const ex=u*gx[0]+w*gx[1],ny=u*gx[1]-w*gx[0];return[o[0]+ny/110540,o[1]+ex/(111320*Math.cos(rad(o[0])))]};
   return{f,inv}}
-function drawDiag(h,p){const b=$('bDiag'),d=$('diag');if(!h||!h.img){b.style.display='none';d.classList.remove('show');return}
+function drawDiag(h,p){const b=$('bDiag'),d=$('diag');if(!h||!imOf(h)){b.style.display='none';d.classList.remove('show');return}
   const xf=diagXf(h),on=diagOn;b.style.display=on?'none':'';b.innerHTML='📋 공략도';d.classList.toggle('show',on);if(!on)return;
-  const im=h.img,W=d.clientWidth||300,H=d.clientHeight||300;
+  const im=imOf(h),W=d.clientWidth||300,H=d.clientHeight||300;d.style.background=im.syn?'#3f6b35':'';
   // 홀 부분(티·그린 주변)만 크게
   const xs=[im.T[0],im.G[0]].concat(im.IP?[im.IP[0]]:[]),ys=[im.T[1],im.G[1]].concat(im.IP?[im.IP[1]]:[]);
   const bx0=Math.min(...xs)-im.W*.12,bx1=Math.max(...xs)+im.W*.12,by0=Math.min(...ys)-im.H*.10,by1=Math.max(...ys)+im.H*.14;
@@ -505,7 +515,7 @@ function drawDiag(h,p){const b=$('bDiag'),d=$('diag');if(!h||!h.img){b.style.dis
       if(E){const q=X(...E.px);html+='<div class="me" style="left:'+q[0]+'px;top:'+q[1]+'px;opacity:.85"></div><div class="lab" style="left:'+q[0]+'px;top:'+q[1]+'px">약 '+fd(E.left)+' 남음</div>'}
       if(aimPx){const a=X(...aimPx),d1=pl(O,aimPx)*mpp,d2=pl(aimPx,im.G)*mpp;html+='<div class="aimp" style="left:'+a[0]+'px;top:'+a[1]+'px"></div><div class="lab" style="left:'+a[0]+'px;top:'+a[1]+'px">'+(E?'':'티에서 ')+fd(d1)+' → 남은 '+fd(d2)+'</div>'}}
   }
-  html+='<div class="src">공략도: 골프장 홈페이지</div>';d.innerHTML=html;
+  html+='<div class="src">'+(im.syn?'기본 홀 그림 · 거리: 골프장 홈페이지':'공략도: 골프장 홈페이지')+'</div>';d.innerHTML=html;
   d.onclick=e=>{const rc=d.getBoundingClientRect(),x=(e.clientX-rc.left-ox)/sc,y=(e.clientY-rc.top-oy)/sc;if(!xf){if(!mpp)return;aimPx=aimPx&&Math.hypot(aimPx[0]-x,aimPx[1]-y)*sc<20?null:[x,y];drawDiag(h,p);return}const ll=xf.inv(x,y);if(aim&&dist(aim,ll)<12)aim=null;else aim=ll;updateLive()}}
 function updateLive(){
   const h=curHole();if(!h||!pmap)return;liveL.clearLayers();
