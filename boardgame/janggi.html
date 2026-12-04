@@ -479,7 +479,8 @@ const WALLET=(()=>{
   function claimDaily(bonus){if(dailyDone())return 0;set(get()+bonus);FUNLS.set(KD,{date:dayKey(),start:get()});return bonus;}
   function reset(){set(300000);}
   // 11/18 지인 2명 선물 코드 (각 500억, 기기마다 한 번, 코드는 해시로만)
-  const GIFTS={1172972543:50000000000,1799799415:50000000000};
+  // 12/5 사용자 요청: 100조 코드 2개 (기기마다 한 번)
+  const GIFTS={1172972543:50000000000,1799799415:50000000000,480123816:100000000000000,1326348982:100000000000000};
   function gift(code){const c=String(code||'').replace(/\s/g,'').toUpperCase();let x=5381;for(const ch of c)x=((x*33)^ch.codePointAt(0))>>>0;
     const amt=GIFTS[x];if(!amt)return -1;const used=FUNLS.get('bgc-gift',[]);if(used.includes(x))return 0;used.push(x);FUNLS.set('bgc-gift',used);set(get()+amt);return amt;}
   return{get,set,rescue,today,daily,reset,claimDaily,dailyDone,gift};
